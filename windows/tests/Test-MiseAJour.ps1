@@ -69,3 +69,4 @@ Remove-MyControlStrategies
 
 if ($echecs) { Write-Host "$echecs échec(s)"; exit 1 }
 Write-Host 'Mise à jour : tous les tests passent.'
+exit 0

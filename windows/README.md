@@ -64,9 +64,23 @@ Deux protections qui se complètent :
    - Brave, Chromium, Firefox : navigation privée désactivée **et tous les sites bloqués**,
      pour qu'ils restent inutilisables même s'ils arrivaient à s'ouvrir une seconde.
 
+## Mettre à jour
+
+**Rien à faire :** MyControl vérifie tout seul s'il existe une nouvelle version au démarrage du
+PC, puis toutes les 3 heures, et l'installe à la place de l'ancienne. Pas de code, pas d'attente
+jusqu'à 4h, rien à supprimer.
+
+Pour mettre à jour tout de suite : menu Démarrer → **MyControl** → **Mettre à jour MyControl**
+(ou `C:\ProgramData\MyControl\Mettre-a-jour-MyControl.cmd`) → **Oui**.
+
+La mise à jour ne vient que de la Release officielle du dépôt (le lien de téléchargement
+ci-dessus) : elle ne peut pas servir à désactiver MyControl. Avant d'installer, elle vérifie que
+tous les fichiers sont là et sans erreur ; sinon l'ancienne version reste en place. Chaque mise à
+jour est notée dans `C:\ProgramData\MyControl\journal.log`.
+
 ## Désactiver
 
-Double-clic sur `Desactiver-MyControl.cmd` (aussi copié dans `C:\ProgramData\MyControl`) :
+Menu Démarrer → MyControl → **Désactiver MyControl** (ou `Desactiver-MyControl.cmd`) :
 **demande → le code à 6 chiffres n'est donné qu'entre 4h et 5h du matin** (et au moins 10 minutes
 après la demande) → on le recopie avant 5h00 → tout est retiré. Passé 5h, il faut attendre le
 lendemain. Le script indique à quelle heure revenir ; une demande reste valable 32 heures.
@@ -81,4 +95,5 @@ stratégies, ni lancer la désactivation.
 
 ## Mise à jour depuis l'ancienne version Windows
 
-Lance simplement `Installer-MyControl.cmd` : il arrête l'ancienne surveillance et la remplace.
+Lance une dernière fois `Installer-MyControl.cmd` à la main : il arrête l'ancienne surveillance,
+la remplace et active la mise à jour automatique. Ensuite, plus besoin.

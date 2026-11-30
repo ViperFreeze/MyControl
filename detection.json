@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "_doc": "Config de détection de MyControl, chargée à distance par l'appli (aucune réinstallation nécessaire). Édite ce fichier sur GitHub : le téléphone le récupère automatiquement et l'ajoute aux listes de base intégrées à l'appli. Les listes de base servent de filet de sécurité si ce fichier est injoignable ou invalide. Liste blanche : seuls Chrome et Samsung Internet sont autorisés (fixé dans l'APK, non modifiable ici) ; tout autre navigateur est bloqué en entier, même inconnu. applis_bloquees permet seulement d'ajouter des applis à bloquer.",
+  "_doc": "Config de détection de MyControl, chargée à distance par l'appli (aucune réinstallation nécessaire). Édite ce fichier sur GitHub : le téléphone le récupère automatiquement et l'ajoute aux listes de base intégrées à l'appli. Les listes de base servent de filet de sécurité si ce fichier est injoignable ou invalide. Liste blanche : seuls Chrome, Samsung Internet et Edge (plus les applis ChatGPT et Copilot) sont autorisés (fixé dans l'APK, non modifiable ici) ; tout autre navigateur est bloqué en entier, même inconnu. applis_bloquees permet seulement d'ajouter des applis à bloquer.",
   "navigateurs": [
     "com.android.chrome",
     "com.chrome.beta",

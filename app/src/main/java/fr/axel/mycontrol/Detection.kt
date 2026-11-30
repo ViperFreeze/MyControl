@@ -25,7 +25,7 @@ object Detection {
     /** Navigateurs surveillés. */
     private val NAVIGATEURS_BASE = setOf(
         "com.android.chrome", "com.chrome.beta", "com.chrome.dev", "com.chrome.canary",
-        "com.microsoft.emmx",
+        "com.microsoft.emmx", "com.microsoft.emmx.beta", "com.microsoft.emmx.dev", "com.microsoft.emmx.canary",
         "com.brave.browser", "com.brave.browser_beta", "com.brave.browser_nightly",
         "org.mozilla.firefox", "org.mozilla.firefox_beta", "org.mozilla.fenix",
         "com.sec.android.app.sbrowser",
@@ -44,15 +44,21 @@ object Detection {
     )
 
     /**
-     * LISTE BLANCHE : les seuls navigateurs autorisés. La navigation privée y
-     * reste bloquée (détection fine). Tout AUTRE navigateur — connu, inconnu
-     * ou installé plus tard — est bloqué en entier.
+     * LISTE BLANCHE : les seuls navigateurs autorisés (Chrome, Samsung
+     * Internet, Edge) et les applis d'IA ChatGPT et Copilot. La navigation
+     * privée (Incognito, mode Secret, InPrivate) y reste bloquée (détection
+     * fine). Tout AUTRE navigateur — connu, inconnu ou installé plus tard —
+     * est bloqué en entier.
      * Ne peut PAS être élargie à distance : seul un nouvel APK peut la changer.
      */
     val NAVIGATEURS_AUTORISES = setOf(
         "com.android.chrome", "com.chrome.beta", "com.chrome.dev", "com.chrome.canary",
         "com.sec.android.app.sbrowser",        // Samsung Internet
         "com.sec.android.app.sbrowser.beta",   // Samsung Internet Beta
+        // Microsoft Edge (InPrivate bloqué par la détection fine)
+        "com.microsoft.emmx", "com.microsoft.emmx.beta", "com.microsoft.emmx.dev", "com.microsoft.emmx.canary",
+        "com.openai.chatgpt",                  // ChatGPT
+        "com.microsoft.copilot",               // Microsoft Copilot
     )
 
     /**
@@ -65,7 +71,6 @@ object Detection {
         "com.opera.browser", "com.opera.browser.beta", "com.opera.gx",
         "com.opera.mini.native", "com.opera.mini.native.beta",
         "com.opera.touch", "com.opera.cryptobrowser",
-        "com.microsoft.emmx", "com.microsoft.emmx.beta", "com.microsoft.emmx.dev", "com.microsoft.emmx.canary",
         "com.brave.browser", "com.brave.browser_beta", "com.brave.browser_nightly",
         "org.mozilla.firefox", "org.mozilla.firefox_beta", "org.mozilla.fenix",
         "org.mozilla.focus", "org.mozilla.klar", "org.mozilla.rocket",

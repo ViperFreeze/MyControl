@@ -1,19 +1,24 @@
 # MyControl pour Windows
 
-Sur le PC, **seul Google Chrome est autorisé**, et sans navigation privée ni mode Invité.
-Tous les autres navigateurs (Edge, Firefox, Brave, Opera / Opera GX, Vivaldi, Tor, navigateurs
+Sur le PC, **seuls Google Chrome et Microsoft Edge sont autorisés**, et sans navigation privée
+(InPrivate) ni mode Invité. Tous les autres navigateurs (Firefox, Brave, Opera / Opera GX, Vivaldi, Tor, navigateurs
 portables ou installés plus tard…) sont **fermés dès qu'ils s'ouvrent**.
 
 **Les applis d'IA restent toujours utilisables** : Claude, ChatGPT, Codex, Copilot, Perplexity,
 Gemini, Mistral Le Chat, DeepSeek, Cursor, Windsurf, Ollama, LM Studio… ne sont jamais fermées,
-et leurs sites (claude.ai, chatgpt.com, gemini.google.com…) marchent normalement dans Chrome.
-Seuls les **navigateurs IA** (Perplexity Comet, ChatGPT Atlas…) restent bloqués : ce sont de vrais
-navigateurs, avec une navigation privée.
+et leurs sites (claude.ai, chatgpt.com, copilot.microsoft.com…) marchent dans Chrome et Edge.
+L'appli **ChatGPT** garde son navigateur intégré (sans navigation privée), et l'appli **Copilot**
+son Edge intégré. Seuls les **navigateurs IA** (Perplexity Comet, ChatGPT Atlas…) restent
+bloqués : ce sont de vrais navigateurs, avec une navigation privée qu'on ne peut pas désactiver.
+
+**Les logiciels du PC fonctionnent normalement** : tout ce qui est signé par Microsoft (Copilot,
+WebView2, Teams, Outlook, Office…) et les logiciels signés par leur éditeur qui embarquent un
+moteur de navigateur sans en être un (Steam, Spotify, jeux, logiciels pro…) ne sont pas fermés.
 
 **X (ex-Twitter) et Telegram sont bloqués en entier**, comme sur Android :
 - les applis de bureau (Telegram Desktop, Unigram, Kotatogram, AyuGram, 64Gram… et l'appli X) sont
   fermées dès qu'elles s'ouvrent ;
-- dans Chrome, les sites `x.com`, `twitter.com`, `t.co`, `twimg.com`, `telegram.org` (donc
+- dans Chrome, Edge et l'appli ChatGPT, les sites `x.com`, `twitter.com`, `t.co`, `twimg.com`, `telegram.org` (donc
   Telegram Web), `t.me` et `telegram.me` sont bloqués, sous-domaines compris. Les tweets intégrés
   dans d'autres sites ne s'affichent donc plus non plus.
 
@@ -24,38 +29,39 @@ Lien direct : <https://github.com/ViperFreeze/MyControl/releases/download/window
 
 ## Installer
 
-1. **Installe Google Chrome** si ce n'est pas déjà fait.
-2. Décompresse le zip, puis **double-clic sur `Installer-MyControl.cmd`** → Windows demande
+1. Décompresse le zip, puis **double-clic sur `Installer-MyControl.cmd`** → Windows demande
    l'autorisation administrateur → **Oui**.
-3. Enregistre ce qui est ouvert dans d'autres navigateurs : ils vont être fermés.
-4. **Mets Chrome comme navigateur par défaut** : Paramètres → Applications → Applications par défaut
-   → Google Chrome → *Définir par défaut*. Sinon les liens ouverts depuis d'autres applis partiraient
-   dans Edge, qui est bloqué.
+2. Enregistre ce qui est ouvert dans d'autres navigateurs (Firefox, Brave…) : ils vont être fermés.
 
-Vérification : dans Chrome, ouvre `chrome://policy` → `IncognitoModeAvailability` doit valoir `1`.
+Vérification : `chrome://policy` dans Chrome → `IncognitoModeAvailability` doit valoir `1` ;
+`edge://policy` dans Edge → `InPrivateModeAvailability` doit valoir `1`.
 
 ## Comment ça marche
 
 Deux protections qui se complètent :
 
 1. **Surveillance** (tâche planifiée `\MyControl\MyControl`, compte SYSTEM, lancée au démarrage) :
-   toutes les 1,5 s, tout navigateur autre que Chrome est fermé. Un navigateur est reconnu :
+   toutes les 1,5 s, tout navigateur autre que Chrome et Edge est fermé. Un navigateur est reconnu :
    - par son nom (plus de 70 navigateurs connus) ;
    - par son **moteur** : un programme qui embarque Chromium, Edge, Opera ou Gecko (Firefox) est un
      navigateur, même inconnu, renommé ou portable ;
    - par ses propriétés (description, produit, éditeur : Mozilla, Brave, Opera, Vivaldi…).
 
-   Chrome est reconnu par sa **signature numérique Google** : une copie de Chromium appelée
-   `chrome.exe` reste bloquée. Ne sont jamais bloqués : WebView2 (utilisé par Windows, Teams,
-   Outlook…), Thunderbird, et les programmes de Windows.
+   Chrome et Edge sont reconnus par leur **signature numérique** (Google, Microsoft) : une copie
+   de Chromium appelée `chrome.exe` ou `msedge.exe` reste bloquée. Internet Explorer reste bloqué.
+   Ne sont jamais bloqués : tout ce que Microsoft signe (Copilot, WebView2, Teams, Outlook…),
+   Thunderbird, les programmes de Windows, les applis d'IA, et les logiciels signés par leur
+   éditeur qui embarquent un moteur de navigateur (sauf si l'éditeur fait des navigateurs :
+   Brave, Opera, Mozilla, Perplexity…). Un Chromium portable non signé reste bloqué.
 
    Si les stratégies ci-dessous sont retirées, la surveillance les remet en place dans la minute.
    Les blocages sont notés dans `C:\ProgramData\MyControl\journal.log` (et un message s'affiche à
    l'écran sur Windows Pro).
 
 2. **Stratégies officielles des navigateurs** (celles du contrôle parental et des entreprises) :
-   - Chrome : navigation privée et mode Invité désactivés, X et Telegram bloqués ;
-   - Edge, Brave, Chromium, Firefox : navigation privée désactivée **et tous les sites bloqués**,
+   - Chrome, Edge (et l'Edge intégré à Copilot), navigateur intégré de ChatGPT : navigation
+     privée et mode Invité désactivés, X et Telegram bloqués ;
+   - Brave, Chromium, Firefox : navigation privée désactivée **et tous les sites bloqués**,
      pour qu'ils restent inutilisables même s'ils arrivaient à s'ouvrir une seconde.
 
 ## Désactiver
@@ -75,4 +81,4 @@ stratégies, ni lancer la désactivation.
 
 ## Mise à jour depuis l'ancienne version Windows
 
-Lance simplement `Installer-MyControl.cmd` : il remplace l'ancienne version.
+Lance simplement `Installer-MyControl.cmd` : il arrête l'ancienne surveillance et la remplace.

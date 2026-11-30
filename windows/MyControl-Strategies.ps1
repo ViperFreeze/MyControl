@@ -1,17 +1,21 @@
 ﻿# MyControl (Windows) - stratégies officielles des navigateurs.
-# Chrome : navigation privée et mode Invité désactivés, X et Telegram bloqués.
+# Chrome, Edge et le navigateur intégré de ChatGPT : navigation privée et mode Invité désactivés,
+# X et Telegram bloqués.
 # Autres navigateurs : navigation privée désactivée ET toutes les adresses bloquées,
 # pour qu'ils restent inutilisables même s'ils arrivaient à s'ouvrir.
 
 $script:StrategiesValeurs = @(
-    # Google Chrome (seul navigateur autorisé)
+    # Google Chrome (autorisé)
     @{ Cle = 'HKLM:\SOFTWARE\Policies\Google\Chrome'; Nom = 'IncognitoModeAvailability'; Valeur = 1 }
     @{ Cle = 'HKLM:\SOFTWARE\Policies\Google\Chrome'; Nom = 'BrowserGuestModeEnabled';   Valeur = 0 }
-    # Microsoft Edge
+    # Microsoft Edge (autorisé ; vaut aussi pour l'Edge intégré à Copilot)
     @{ Cle = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'; Nom = 'InPrivateModeAvailability'; Valeur = 1 }
     @{ Cle = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'; Nom = 'BrowserGuestModeEnabled';   Valeur = 0 }
     @{ Cle = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'; Nom = 'StartupBoostEnabled';       Valeur = 0 }
     @{ Cle = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'; Nom = 'BackgroundModeEnabled';     Valeur = 0 }
+    # ChatGPT (appli de bureau) : son navigateur intégré lit les stratégies Chromium à cet endroit
+    @{ Cle = 'HKLM:\SOFTWARE\Policies\OpenAI\Codex'; Nom = 'IncognitoModeAvailability'; Valeur = 1 }
+    @{ Cle = 'HKLM:\SOFTWARE\Policies\OpenAI\Codex'; Nom = 'BrowserGuestModeEnabled';   Valeur = 0 }
     # Brave
     @{ Cle = 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave'; Nom = 'IncognitoModeAvailability'; Valeur = 1 }
     @{ Cle = 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave'; Nom = 'TorDisabled';               Valeur = 1 }
@@ -22,12 +26,13 @@ $script:StrategiesValeurs = @(
 )
 
 # Listes d'adresses bloquées (valeurs "1", "2"... de la clé).
-# Chrome : uniquement X (ex-Twitter) et Telegram, sous-domaines compris.
+# Chrome, Edge, ChatGPT : uniquement X (ex-Twitter) et Telegram, sous-domaines compris.
 # Autres navigateurs : toutes les adresses.
+$script:SitesInterdits = @('x.com', 'twitter.com', 't.co', 'twimg.com', 'telegram.org', 'telegram.me', 't.me')
 $script:StrategiesListes = @(
-    @{ Cle = 'HKLM:\SOFTWARE\Policies\Google\Chrome\URLBlocklist'
-       Valeurs = @('x.com', 'twitter.com', 't.co', 'twimg.com', 'telegram.org', 'telegram.me', 't.me') }
-    @{ Cle = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\URLBlocklist';            Valeurs = @('*') }
+    @{ Cle = 'HKLM:\SOFTWARE\Policies\Google\Chrome\URLBlocklist';             Valeurs = $script:SitesInterdits }
+    @{ Cle = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\URLBlocklist';            Valeurs = $script:SitesInterdits }
+    @{ Cle = 'HKLM:\SOFTWARE\Policies\OpenAI\Codex\URLBlocklist';              Valeurs = $script:SitesInterdits }
     @{ Cle = 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave\URLBlocklist';       Valeurs = @('*') }
     @{ Cle = 'HKLM:\SOFTWARE\Policies\Chromium\URLBlocklist';                  Valeurs = @('*') }
     @{ Cle = 'HKLM:\SOFTWARE\Policies\Mozilla\Firefox\WebsiteFilter\Block';    Valeurs = @('<all_urls>') }

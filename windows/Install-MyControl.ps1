@@ -1,6 +1,7 @@
 ﻿# MyControl (Windows) - installation.
-# Seul Google Chrome reste utilisable (sans navigation privée) ;
+# Seuls Google Chrome et Microsoft Edge restent utilisables (sans navigation privée) ;
 # tous les autres navigateurs sont fermés dès qu'ils s'ouvrent.
+# Relancer ce script met MyControl à jour.
 
 $ErrorActionPreference = 'Stop'
 
@@ -22,21 +23,14 @@ Write-Host ''
 Write-Host '=== Installation de MyControl (Windows) ===' -ForegroundColor Cyan
 Write-Host ''
 
-# --- Chrome doit être installé, sinon il ne resterait aucun navigateur
-$chromes = @(
-    "$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
-    "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe",
-    "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe"
-) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
-if (-not $chromes) {
-    Write-Host 'Google Chrome est introuvable sur ce PC.' -ForegroundColor Yellow
-    Write-Host 'Sans lui, tu n''aurais plus aucun navigateur utilisable.'
-    $rep = Read-Host 'Installer MyControl quand même ? (o/n)'
-    if ($rep -notmatch '^[oOyY]') { Write-Host 'Annulé.'; Read-Host 'Entrée pour fermer'; exit }
-}
-
 Write-Host 'Les autres navigateurs ouverts vont être fermés : enregistre ce qui doit l''être.' -ForegroundColor Yellow
 Read-Host 'Entrée pour continuer'
+
+# --- Mise à jour : arrêter l'ancienne surveillance, sinon elle continuerait avec les anciennes règles
+Stop-ScheduledTask -TaskName 'MyControl' -TaskPath '\MyControl\' -ErrorAction SilentlyContinue
+Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandLine -like '*MyControl-Surveillance.ps1*' } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
 # --- 1. Copie des scripts dans C:\ProgramData\MyControl (modifiable par un administrateur uniquement)
 if (-not (Test-Path $Dossier)) { New-Item -ItemType Directory -Path $Dossier | Out-Null }
@@ -50,8 +44,8 @@ Write-Host '[1/3] Fichiers installés dans' $Dossier -ForegroundColor Green
 # --- 2. Stratégies des navigateurs
 . (Join-Path $Dossier 'MyControl-Strategies.ps1')
 Set-MyControlStrategies | Out-Null
-Write-Host '[2/3] Stratégies appliquées : Chrome sans navigation privée ni mode Invité ;' -ForegroundColor Green
-Write-Host '      Edge, Brave, Chromium et Firefox sans navigation privée et sans aucun site.' -ForegroundColor Green
+Write-Host '[2/3] Stratégies appliquées : Chrome, Edge et ChatGPT sans navigation privée ni mode Invité ;' -ForegroundColor Green
+Write-Host '      Brave, Chromium et Firefox sans navigation privée et sans aucun site.' -ForegroundColor Green
 
 # --- 3. Tâche planifiée de surveillance (compte SYSTEM)
 $script = Join-Path $Dossier 'MyControl-Surveillance.ps1'
@@ -70,16 +64,14 @@ $compte = New-ScheduledTaskPrincipal -UserId 'S-1-5-18' -LogonType ServiceAccoun
 
 Register-ScheduledTask -TaskName 'MyControl' -TaskPath '\MyControl\' -Action $action `
     -Trigger $declencheurs -Settings $reglages -Principal $compte `
-    -Description 'MyControl : seul Google Chrome est autorisé, sans navigation privée.' -Force | Out-Null
+    -Description 'MyControl : seuls Google Chrome et Microsoft Edge sont autorisés, sans navigation privée.' -Force | Out-Null
 Start-ScheduledTask -TaskName 'MyControl' -TaskPath '\MyControl\'
 Write-Host '[3/3] Surveillance démarrée (tâche planifiée \MyControl\MyControl).' -ForegroundColor Green
 
 Write-Host ''
-Write-Host 'Terminé. Il reste une chose à faire toi-même :' -ForegroundColor Cyan
-Write-Host '  Paramètres > Applications > Applications par défaut > Google Chrome > « Définir par défaut »'
-Write-Host '  (sinon les liens ouverts depuis d''autres applis partiraient dans Edge, qui est bloqué).'
-Write-Host ''
-Write-Host 'Pour vérifier : dans Chrome, ouvre chrome://policy (IncognitoModeAvailability = 1).'
+Write-Host 'Terminé.' -ForegroundColor Cyan
+Write-Host 'Pour vérifier : ouvre chrome://policy dans Chrome (IncognitoModeAvailability = 1)'
+Write-Host '                et edge://policy dans Edge (InPrivateModeAvailability = 1).'
 Write-Host 'Journal des blocages : ' (Join-Path $Dossier 'journal.log')
 Write-Host ''
 Read-Host 'Entrée pour fermer'

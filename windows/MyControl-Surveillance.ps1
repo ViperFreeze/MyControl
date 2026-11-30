@@ -1,6 +1,6 @@
 ﻿# MyControl (Windows) - surveillance.
 # Lancé par la tâche planifiée \MyControl\MyControl (compte SYSTEM, au démarrage).
-# Ferme tout navigateur autre que Chrome dès qu'il s'ouvre, et remet en place
+# Ferme tout navigateur autre que Chrome et Edge dès qu'il s'ouvre, et remet en place
 # les stratégies des navigateurs si elles ont été retirées.
 
 $ErrorActionPreference = 'SilentlyContinue'
@@ -32,7 +32,7 @@ function Send-Avertissement([string]$Nom) {
     $maintenant = Get-Date
     if ($DernierMessage.ContainsKey($Nom) -and ($maintenant - $DernierMessage[$Nom]).TotalSeconds -lt 60) { return }
     $DernierMessage[$Nom] = $maintenant
-    Start-Process -FilePath $Msg -ArgumentList '*', '/TIME:8', "MyControl : $Nom est bloqué. Seul Google Chrome est autorisé." -WindowStyle Hidden
+    Start-Process -FilePath $Msg -ArgumentList '*', '/TIME:8', "MyControl : $Nom est bloqué. Seuls Google Chrome et Microsoft Edge sont autorisés." -WindowStyle Hidden
 }
 
 Write-Journal 'Surveillance démarrée'

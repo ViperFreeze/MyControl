@@ -1,11 +1,12 @@
 ﻿# MyControl (Windows) - reconnaissance des navigateurs.
-# Liste blanche : seul Google Chrome (signé par Google LLC) est autorisé.
+# Liste blanche : Google Chrome (signé par Google LLC) et Microsoft Edge (signé par Microsoft)
+# sont autorisés, ainsi que tout ce que Microsoft signe (Copilot, WebView2, Teams, Outlook...).
 # Tout autre navigateur - connu, inconnu ou portable - est considéré comme interdit.
 # Cette liste est figée dans le script, comme NAVIGATEURS_AUTORISES sur Android.
 
 # Noms d'exécutables de navigateurs connus (sans .exe, en minuscules).
 $script:NavigateursConnus = @(
-    'msedge', 'iexplore', 'microsoftedge',
+    'iexplore',
     'firefox', 'librewolf', 'waterfox', 'floorp', 'zen', 'palemoon', 'basilisk',
     'seamonkey', 'mullvadbrowser', 'tor', 'torbrowser', 'icecat',
     'brave', 'opera', 'opera_gx', 'operagx', 'vivaldi', 'chromium', 'thorium',
@@ -16,7 +17,9 @@ $script:NavigateursConnus = @(
     'min', 'qutebrowser', 'falkon', 'midori', 'otter-browser', 'k-meleon',
     'lunascape', 'slimbrowser', 'polarity', 'safari', 'ladybird',
     '360chrome', '360se', 'qqbrowser', 'sogouexplorer', 'liebao',
-    'blisk', 'naver', 'sputnik', 'aloha', 'kiwi'
+    'blisk', 'naver', 'sputnik', 'aloha', 'kiwi',
+    # Navigateurs IA : vrais navigateurs avec navigation privée qu'on ne peut pas désactiver.
+    'atlas', 'chatgpt atlas', 'chatgptatlas', 'dia', 'genspark', 'neon', 'fellou'
 )
 
 # Jamais bloqués, même s'ils ressemblent à un navigateur.
@@ -31,7 +34,7 @@ $script:FichiersMoteur = @('chrome.dll', 'msedge.dll', 'opera_browser.dll', 'bro
 # Marques et mots-clés lus dans les propriétés du fichier (description, produit, éditeur).
 $script:RegexMarques = '(?i)(firefox|chromium|\bopera\b|\bbrave\b|vivaldi|librewolf|waterfox|floorp|' +
     'tor browser|mullvad browser|pale moon|yandex|maxthon|coc coc|cốc cốc|naver whale|thorium|' +
-    'microsoft edge|mozilla corporation|brave software|opera norway|vivaldi technologies|' +
+    'chatgpt atlas|mozilla corporation|brave software|opera norway|vivaldi technologies|' +
     'web browser|internet browser|navigateur web|navigateur internet|navegador)'
 $script:RegexPasNavigateur = '(?i)(webview2|thunderbird|edge update|\bupdater?\b)'
 
@@ -44,9 +47,10 @@ $script:AppsInterdites = @(
 $script:RegexAppsInterdites = '(?i)(telegram|unigram|kotatogram|ayugram|\b64gram\b|twitter|\bX Corp)'
 
 # Applis d'IA : toujours autorisées (Claude, ChatGPT, Copilot, Perplexity, Gemini, Cursor,
-# Ollama, LM Studio...). Seule exception : les "navigateurs IA" (Comet, ChatGPT Atlas...) restent
-# bloqués, car ce sont de vrais navigateurs avec navigation privée. On les reconnaît à leur
-# moteur Chromium embarqué.
+# Ollama, LM Studio...), même si elles embarquent un moteur de navigateur (le navigateur intégré
+# de ChatGPT, l'Edge intégré de Copilot), du moment qu'elles sont signées par leur éditeur.
+# Seule exception : les "navigateurs IA" (Comet, ChatGPT Atlas...) restent bloqués, car ce sont
+# de vrais navigateurs avec une navigation privée qu'on ne peut pas désactiver.
 $script:AppsIA = @(
     'claude', 'chatgpt', 'codex', 'copilot', 'microsoft365copilot', 'm365copilot', 'perplexity',
     'cursor', 'windsurf', 'ollama', 'ollama app', 'lm studio', 'lmstudio', 'jan', 'gpt4all', 'msty',
@@ -56,13 +60,22 @@ $script:AppsIA = @(
 $script:RegexIA = '(?i)(anthropic|openai|perplexity|anysphere|codeium|ollama|element labs|lm studio|' +
     'mistral ai|deepseek|\bxai\b|chatgpt|\bclaude\b|\bcopilot\b|gemini|gpt4all|nomic|anythingllm)'
 
+# Éditeurs de navigateurs (lus dans la signature numérique). Un logiciel signé par l'un d'eux
+# n'a pas droit à l'exception « logiciel signé qui embarque un moteur ».
+$script:RegexEditeursNavigateurs = '(?i)(brave software|opera norway|opera software|vivaldi|mozilla|' +
+    'yandex|the browser company|perplexity|naver|coc coc|maxthon|avast|\bavg\b|gen digital|norton|' +
+    'ccleaner|piriform|epic privacy|duckduckgo|ecosia|waterfox|ablaze|floorp|kagi|wavebox|sidekick|' +
+    'ghost browser|tor project|mullvad|ucweb|qihoo|sogou|comodo|torch media|flashpeak|genspark|fellou)'
+
 $script:CacheVerdicts = @{}
 
-function Test-SigneParGoogle([string]$Chemin) {
+# Renvoie l'éditeur ("CN=..., O=...") si le fichier a une signature numérique valide, sinon $null.
+function Get-Signataire([string]$Chemin) {
     try {
         $sig = Get-AuthenticodeSignature -FilePath $Chemin
-        return ($sig.Status -eq 'Valid' -and $sig.SignerCertificate.Subject -match 'O=Google LLC')
-    } catch { return $false }
+        if ($sig.Status -eq 'Valid' -and $sig.SignerCertificate) { return $sig.SignerCertificate.Subject }
+    } catch { }
+    return $null
 }
 
 function Test-MoteurNavigateur([string]$Dossier) {
@@ -80,8 +93,8 @@ function Test-MoteurNavigateur([string]$Dossier) {
     return $false
 }
 
-# Renvoie $true si le programme est interdit (navigateur autre que Chrome, X ou Telegram).
-# Les applis d'IA ne sont jamais bloquées (voir $AppsIA).
+# Renvoie $true si le programme est interdit (navigateur autre que Chrome ou Edge, X ou Telegram).
+# Les applis d'IA et les logiciels signés qui embarquent un moteur de navigateur ne sont pas bloqués.
 function Get-VerdictNavigateur([string]$Chemin, [string]$Nom) {
     $nom = $Nom.ToLowerInvariant()
     if ($script:AppsInterdites -contains $nom) { return $true }
@@ -91,27 +104,38 @@ function Get-VerdictNavigateur([string]$Chemin, [string]$Nom) {
     $dansWindows = $Chemin.StartsWith($windir, [StringComparison]::OrdinalIgnoreCase)
 
     $ressemble = $script:NavigateursConnus -contains $nom
+    $parMoteur = $false   # reconnu seulement parce qu'il embarque un moteur de navigateur
     $info = $null
     if (-not $ressemble) {
         try { $info = (Get-Item -LiteralPath $Chemin -ErrorAction Stop).VersionInfo } catch { }
         $texte = if ($info) { "$($info.FileDescription) | $($info.ProductName) | $($info.CompanyName)" } else { '' }
         if ($texte -match $script:RegexAppsInterdites) { return $true }
 
-        # Appli d'IA : autorisée, sauf si elle embarque un moteur de navigateur complet.
-        if (($script:AppsIA -contains $nom) -or ($texte -match $script:RegexIA)) {
+        if ($texte -match $script:RegexMarques) { $ressemble = $true }
+        # Appli d'IA : autorisée, sauf si elle embarque un moteur de navigateur sans être signée.
+        elseif (($script:AppsIA -contains $nom) -or ($texte -match $script:RegexIA)) {
             if ($dansWindows -or -not (Test-MoteurNavigateur (Split-Path -Parent $Chemin))) { return $false }
-            $ressemble = $true
+            $ressemble = $true; $parMoteur = $true
         }
         elseif ($texte -match $script:RegexPasNavigateur) { return $false }
-        elseif ($texte -match $script:RegexMarques) { $ressemble = $true }
     }
     if (-not $ressemble -and -not $dansWindows) {
         $ressemble = Test-MoteurNavigateur (Split-Path -Parent $Chemin)
+        $parMoteur = $ressemble
     }
     if (-not $ressemble) { return $false }
 
-    # Liste blanche : tout ce qui est signé par Google (Chrome et ses processus annexes).
-    if (Test-SigneParGoogle $Chemin) { return $false }
+    $signataire = Get-Signataire $Chemin
+    if ($signataire) {
+        # Liste blanche : Chrome (Google) et Edge (Microsoft), avec leurs processus annexes.
+        # Microsoft couvre aussi Copilot, WebView2, Teams, Outlook, Office... Internet Explorer
+        # (retiré par Microsoft) reste bloqué : il a sa propre navigation InPrivate.
+        if ($signataire -match 'O=Google LLC') { return $false }
+        if ($signataire -match 'O=Microsoft Corporation' -and $nom -ne 'iexplore') { return $false }
+        # Logiciel signé par son éditeur qui embarque un moteur de navigateur sans en être un
+        # (ChatGPT, Steam, Spotify, jeux, logiciels pro...) : autorisé.
+        if ($parMoteur -and $signataire -notmatch $script:RegexEditeursNavigateurs) { return $false }
+    }
     return $true
 }
 

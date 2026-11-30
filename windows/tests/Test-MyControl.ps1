@@ -15,17 +15,31 @@ function Test-Cas([string]$Chemin, [bool]$AttenduInterdit) {
     if (-not $ok) { $script:echecs++ }
 }
 
+# Petit programme NON signé, pour simuler des copies portables (notepad.exe, lui, est signé par Microsoft).
+$nonSigne = Join-Path $env:RUNNER_TEMP 'nonsigne.exe'
+Add-Type -TypeDefinition 'public static class P { public static void Main() { } }' `
+    -OutputAssembly $nonSigne -OutputType ConsoleApplication
+function New-FauxProgramme([string]$Chemin) {
+    New-Item -ItemType Directory -Force (Split-Path -Parent $Chemin) | Out-Null
+    Copy-Item $nonSigne $Chemin -Force
+}
+
 $pf = $env:ProgramFiles; $pf86 = ${env:ProgramFiles(x86)}
-# Navigateur autorisé
+# Navigateurs autorisés : Chrome et Edge
 Test-Cas "$pf\Google\Chrome\Application\chrome.exe" $false
+Test-Cas "$pf86\Microsoft\Edge\Application\msedge.exe" $false
+Test-Cas "$pf\Microsoft\Edge\Application\msedge.exe" $false
+Get-ChildItem "$pf86\Microsoft\Edge\Application" -Recurse -Include identity_helper.exe, pwahelper.exe, msedge_proxy.exe -ErrorAction SilentlyContinue |
+    ForEach-Object { Test-Cas $_.FullName $false }
 # Navigateurs interdits
-Test-Cas "$pf86\Microsoft\Edge\Application\msedge.exe" $true
-Test-Cas "$pf\Microsoft\Edge\Application\msedge.exe" $true
 Test-Cas "$pf\Mozilla Firefox\firefox.exe" $true
+New-FauxProgramme (Join-Path $env:RUNNER_TEMP 'atlas\ChatGPT Atlas.exe')
+Test-Cas (Join-Path $env:RUNNER_TEMP 'atlas\ChatGPT Atlas.exe') $true
+New-FauxProgramme (Join-Path $env:RUNNER_TEMP 'ie\iexplore.exe')
+Test-Cas (Join-Path $env:RUNNER_TEMP 'ie\iexplore.exe') $true
 # Chromium « portable » renommé : une copie de Chrome non signée doit être bloquée
 $faux = Join-Path $env:RUNNER_TEMP 'portable'
-New-Item -ItemType Directory -Force $faux | Out-Null
-Copy-Item "$env:windir\System32\notepad.exe" (Join-Path $faux 'navigo.exe')
+New-FauxProgramme (Join-Path $faux 'navigo.exe')
 New-Item -ItemType File -Force (Join-Path $faux '120.0.1.2\chrome.dll') | Out-Null
 Test-Cas (Join-Path $faux 'navigo.exe') $true
 # X et Telegram (appli de bureau) : bloqués en entier
@@ -44,9 +58,27 @@ foreach ($n in 'Claude', 'ChatGPT', 'Copilot', 'Perplexity', 'Cursor', 'ollama a
 }
 $comet = Join-Path $env:RUNNER_TEMP 'Comet'
 New-Item -ItemType Directory -Force $comet | Out-Null
-Copy-Item "$env:windir\System32\notepad.exe" (Join-Path $comet 'perplexity.exe')
+New-FauxProgramme (Join-Path $comet 'perplexity.exe')
 New-Item -ItemType File -Force (Join-Path $comet '140.0.1.0\chrome.dll') | Out-Null
 Test-Cas (Join-Path $comet 'perplexity.exe') $true
+# Copilot avec son Edge intégré (programme signé Microsoft + msedge.dll) : autorisé
+$copilot = Join-Path $env:RUNNER_TEMP 'Copilot'
+New-Item -ItemType Directory -Force $copilot | Out-Null
+Copy-Item "$pf86\Microsoft\Edge\Application\msedge.exe" (Join-Path $copilot 'Copilot.exe') -ErrorAction SilentlyContinue
+New-Item -ItemType File -Force (Join-Path $copilot '140.0.1.0\msedge.dll') | Out-Null
+Test-Cas (Join-Path $copilot 'Copilot.exe') $false
+# Logiciel signé par son éditeur qui embarque un moteur (ChatGPT, Steam, jeux...) : autorisé.
+# Ici git.exe (signé) posé à côté d'un chrome.dll.
+$logiciel = Join-Path $env:RUNNER_TEMP 'LogicielSigne'
+New-Item -ItemType Directory -Force $logiciel | Out-Null
+Copy-Item (Get-Command git.exe).Source (Join-Path $logiciel 'MonLogiciel.exe')
+New-Item -ItemType File -Force (Join-Path $logiciel 'chrome.dll') | Out-Null
+Write-Host "Signature de git.exe : $(Get-Signataire (Join-Path $logiciel 'MonLogiciel.exe'))"
+Test-Cas (Join-Path $logiciel 'MonLogiciel.exe') $false
+# Même chose sans signature : bloqué (ce pourrait être un Chromium portable)
+New-FauxProgramme (Join-Path $env:RUNNER_TEMP 'IAportable\ChatGPT.exe')
+New-Item -ItemType File -Force (Join-Path $env:RUNNER_TEMP 'IAportable\chrome.dll') | Out-Null
+Test-Cas (Join-Path $env:RUNNER_TEMP 'IAportable\ChatGPT.exe') $true
 # Programmes ordinaires
 Test-Cas "$env:windir\System32\notepad.exe" $false
 Test-Cas "$env:windir\explorer.exe" $false
@@ -61,7 +93,9 @@ Get-ChildItem "$pf86\Microsoft\EdgeUpdate" -Filter MicrosoftEdgeUpdate.exe -Erro
 $n = Set-MyControlStrategies
 Write-Host "Stratégies écrites : $n"
 if ((Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Google\Chrome').IncognitoModeAvailability -ne 1) { Write-Host 'ECHEC Chrome'; $echecs++ }
-if ((Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\URLBlocklist').'1' -ne '*') { Write-Host 'ECHEC Edge'; $echecs++ }
+if ((Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Edge').InPrivateModeAvailability -ne 1) { Write-Host 'ECHEC Edge InPrivate'; $echecs++ }
+if ((Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\URLBlocklist').'1' -ne 'x.com') { Write-Host 'ECHEC Edge : liste de sites'; $echecs++ }
+if ((Get-ItemProperty 'HKLM:\SOFTWARE\Policies\OpenAI\Codex').IncognitoModeAvailability -ne 1) { Write-Host 'ECHEC ChatGPT'; $echecs++ }
 $listeChrome = (Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Google\Chrome\URLBlocklist').PSObject.Properties |
     Where-Object { $_.Name -match '^\d+$' } | ForEach-Object { $_.Value }
 Write-Host "Chrome bloque : $($listeChrome -join ', ')"

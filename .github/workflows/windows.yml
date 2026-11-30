@@ -36,11 +36,17 @@ jobs:
         shell: powershell
         run: .\windows\tests\Test-MyControl.ps1
 
+      - name: Tester la mise à jour (installation, nouvelle version, version abîmée)
+        shell: powershell
+        run: .\windows\tests\Test-MiseAJour.ps1
+
       - name: Préparer le zip
         shell: powershell
         run: |
           New-Item -ItemType Directory MyControl-Windows | Out-Null
           Copy-Item windows\*.ps1, windows\*.cmd, windows\README.md MyControl-Windows\
+          # Numéro de version lu par la mise à jour automatique
+          Set-Content MyControl-Windows\version.txt $env:GITHUB_SHA
           Compress-Archive MyControl-Windows MyControl-Windows.zip
 
       - uses: actions/upload-artifact@v4

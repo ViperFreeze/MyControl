@@ -106,8 +106,10 @@ if (-not (Test-CodeDisponible $heureDemande (Get-Date))) {
 
 # --- Retrait
 Unregister-ScheduledTask -TaskName 'MyControl' -TaskPath '\MyControl\' -Confirm:$false -ErrorAction SilentlyContinue
+Unregister-ScheduledTask -TaskName 'MiseAJour' -TaskPath '\MyControl\' -Confirm:$false -ErrorAction SilentlyContinue
+Remove-Item (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\MyControl') -Recurse -Force -ErrorAction SilentlyContinue
 Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" |
-    Where-Object { $_.CommandLine -like '*MyControl-Surveillance.ps1*' } |
+    Where-Object { $_.CommandLine -like '*MyControl-Surveillance.ps1*' -or $_.CommandLine -like '*MyControl-MiseAJour.ps1*' } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
 . (Join-Path $Dossier 'MyControl-Strategies.ps1')
@@ -115,6 +117,7 @@ Remove-MyControlStrategies
 
 # Le dossier est conservé avec le journal ; les scripts sont retirés.
 Get-ChildItem $Dossier -Filter '*.ps1' | Remove-Item -Force -ErrorAction SilentlyContinue
+Remove-Item (Join-Path $Dossier 'Mettre-a-jour-MyControl.cmd'), (Join-Path $Dossier 'version.txt') -Force -ErrorAction SilentlyContinue
 Remove-Item $Fichier -Force -ErrorAction SilentlyContinue
 
 Write-Host 'MyControl est désactivé : tous les navigateurs sont de nouveau utilisables.' -ForegroundColor Green

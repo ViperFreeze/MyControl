@@ -29,6 +29,7 @@ object Detection {
         "com.brave.browser", "com.brave.browser_beta", "com.brave.browser_nightly",
         "org.mozilla.firefox", "org.mozilla.firefox_beta", "org.mozilla.fenix",
         "com.sec.android.app.sbrowser",
+        "com.sec.android.app.sbrowser.beta",   // autorisé : doit donc être surveillé
         "com.opera.browser", "com.opera.browser.beta",
         "com.opera.gx",                        // Opera GX (navigateur gaming)
         "com.opera.mini.native", "com.opera.mini.native.beta",

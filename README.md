@@ -55,6 +55,8 @@ Dans l'appli, appuie sur **« Un navigateur passe à travers ? Diagnostic »** �
 
 L'appli Google et Google Go restent utilisables, mais leur mode navigation privée est surveillé comme dans Chrome.
 
+**Mode Secret de Samsung Internet : verrou jusqu'à 4h.** Renvoyer à l'accueil ne ferme pas l'onglet Secret, et en y revenant par les applis récentes on retombe sur une page web normale, impossible à reconnaître. Donc dès que le mode Secret est repéré, Samsung Internet est bloqué **en entier** (récents, icône, liens ouverts depuis une autre appli) jusqu'au prochain créneau de 4h du matin (`VerrouSecret.kt`). Chrome reste utilisable. La fin du verrou se calcule avec le chronomètre interne : avancer l'horloge du téléphone ne le lève pas, et un redémarrage le fait repartir (au moins 1 h).
+
 La liste blanche (`NAVIGATEURS_AUTORISES` dans `Detection.kt`) est figée dans l'APK : `detection.json` peut seulement **ajouter** des applis à bloquer (`applis_bloquees`), jamais en autoriser. Pense à choisir Chrome ou Samsung Internet comme navigateur par défaut (Paramètres → Applications → Choisir les applis par défaut → Navigateur).
 
 ## Obtenir l'APK

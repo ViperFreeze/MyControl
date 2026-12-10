@@ -40,6 +40,10 @@ class BlockerService : AccessibilityService() {
     private var lancementPriveDemande = 0L
     private var dernierBlocageNotif = 0L
 
+    /** Navigateur dont vient l'événement en cours (pour le verrou Samsung). */
+    private var navigateurCourant = ""
+    private var dernierBlocageVerrou = 0L
+
     /** Mode diagnostic : dernière capture d'écran (texte) et son contenu. */
     private var derniereCapture = 0L
     private var dernierArbre = ""
@@ -107,6 +111,15 @@ class BlockerService : AccessibilityService() {
 
         if (event.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
             surveillerNotification(event)
+            return
+        }
+
+        navigateurCourant = paquet
+
+        // Samsung Internet verrouillé (mode Secret vu) : tout retour —
+        // applis récentes compris — renvoie à l'accueil.
+        if (VerrouSecret.actif(this, paquet)) {
+            surveillerVerrouSamsung(event, paquet)
             return
         }
 
@@ -283,6 +296,7 @@ class BlockerService : AccessibilityService() {
         dernierBlocageClic = maintenant
         if (Diagnostic.actif(this)) Diagnostic.noter(this, "→ BLOQUÉ : clic vers le mode privé")
         performGlobalAction(GLOBAL_ACTION_BACK)
+        verrouillerSiSamsung()
         signaler()
     }
 
@@ -293,7 +307,40 @@ class BlockerService : AccessibilityService() {
         if (Diagnostic.actif(this)) Diagnostic.noter(this, "→ BLOQUÉ : $raison")
         performGlobalAction(GLOBAL_ACTION_BACK)
         performGlobalAction(GLOBAL_ACTION_HOME)
+        verrouillerSiSamsung()
         signaler()
+    }
+
+    // --- Verrou Samsung Internet (mode Secret) -------------------------------
+
+    /**
+     * Le mode Secret laisse son onglet ouvert : on verrouille Samsung Internet
+     * pour qu'on ne puisse pas y revenir par les applis récentes.
+     */
+    private fun verrouillerSiSamsung() {
+        if (navigateurCourant !in VerrouSecret.PAQUETS_SAMSUNG) return
+        VerrouSecret.verrouiller(this)
+        if (Diagnostic.actif(this)) Diagnostic.noter(this, "→ Samsung Internet verrouillé jusqu'à 4h")
+    }
+
+    private fun surveillerVerrouSamsung(event: AccessibilityEvent, paquet: String) {
+        val auPremierPlan = when (event.eventType) {
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> true
+            AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED,
+            AccessibilityEvent.TYPE_VIEW_CLICKED,
+            AccessibilityEvent.TYPE_VIEW_SCROLLED,
+            AccessibilityEvent.TYPE_VIEW_SELECTED ->
+                rootInActiveWindow?.packageName?.toString() == paquet
+            else -> false
+        }
+        if (!auPremierPlan) return
+        val maintenant = SystemClock.elapsedRealtime()
+        if (maintenant - dernierBlocageVerrou < 800) return
+        dernierBlocageVerrou = maintenant
+        if (Diagnostic.actif(this)) Diagnostic.noter(this, "→ BLOQUÉ : Samsung Internet verrouillé (mode Secret)")
+        performGlobalAction(GLOBAL_ACTION_HOME)
+        Stats.incrementer(this)
+        Toast.makeText(this, R.string.toast_samsung_verrouille, Toast.LENGTH_LONG).show()
     }
 
     // --- Blocage total (navigateurs hors liste blanche) ----------------------------------

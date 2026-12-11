@@ -79,6 +79,23 @@ Test-Cas (Join-Path $logiciel 'MonLogiciel.exe') $false
 New-FauxProgramme (Join-Path $env:RUNNER_TEMP 'IAportable\ChatGPT.exe')
 New-Item -ItemType File -Force (Join-Path $env:RUNNER_TEMP 'IAportable\chrome.dll') | Out-Null
 Test-Cas (Join-Path $env:RUNNER_TEMP 'IAportable\ChatGPT.exe') $true
+# Désinstalleur d'Opera : autorisé seulement s'il est signé par Opera ET lancé avec --uninstall
+$op = Join-Path $env:RUNNER_TEMP 'Opera'
+New-FauxProgramme (Join-Path $op 'opera.exe')
+$cheminOp = Join-Path $op 'opera.exe'
+$casDesinst = @(
+    @($cheminOp, 'opera', "`"$cheminOp`" --uninstall", $false),       # non signé : refusé
+    @($cheminOp, 'opera', "`"$cheminOp`"", $false),                   # sans --uninstall : refusé
+    @($cheminOp, 'opera', "`"$cheminOp`" --uninstallx", $false),
+    @("$env:windir\System32\notepad.exe", 'notepad', 'notepad.exe --uninstall', $false)  # autre nom : refusé
+)
+foreach ($c in $casDesinst) {
+    $v = Test-DesinstallationOpera $c[0] $c[1] $c[2]
+    $ok = ($v -eq $c[3])
+    Write-Host ("{0}  désinstallation {1}  {2}" -f $(if ($ok) { 'OK  ' } else { 'ECHEC' }), $(if ($v) { 'autorisée' } else { 'refusée ' }), $c[2])
+    if (-not $ok) { $echecs++ }
+}
+if (-not ((Get-LigneCommande $PID) -match 'powershell')) { Write-Host 'ECHEC lecture ligne de commande'; $echecs++ }
 # Programmes ordinaires
 Test-Cas "$env:windir\System32\notepad.exe" $false
 Test-Cas "$env:windir\explorer.exe" $false

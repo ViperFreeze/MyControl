@@ -37,6 +37,7 @@ function Send-Avertissement([string]$Nom) {
 
 Write-Journal 'Surveillance démarrée'
 $prochaineVerifStrategies = Get-Date
+$DesinstallationVue = @{}
 
 while ($true) {
     foreach ($p in Get-Process) {
@@ -44,6 +45,13 @@ while ($true) {
         $chemin = $p.Path
         if (-not $chemin) { continue }
         if (Test-NavigateurInterdit $chemin $p.ProcessName) {
+            if (Test-DesinstallationOpera $chemin $p.ProcessName (Get-LigneCommande $p.Id)) {
+                if (-not $DesinstallationVue.ContainsKey($p.Id)) {
+                    $DesinstallationVue[$p.Id] = $true
+                    Write-Journal "Autorisé (désinstallation d'Opera) : $($p.ProcessName)  ($chemin)"
+                }
+                continue
+            }
             Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
             Write-Journal "Bloqué : $($p.ProcessName)  ($chemin)"
             Send-Avertissement $p.ProcessName

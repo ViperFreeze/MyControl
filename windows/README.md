@@ -54,6 +54,10 @@ Deux protections qui se complètent :
    éditeur qui embarquent un moteur de navigateur (sauf si l'éditeur fait des navigateurs :
    Brave, Opera, Mozilla, Perplexity…). Un Chromium portable non signé reste bloqué.
 
+   **Désinstaller Opera reste possible** (Paramètres → Applications → Opera → Désinstaller) :
+   le désinstalleur d'Opera n'est pas fermé, à condition d'être signé par Opera et lancé avec
+   `--uninstall`. Le navigateur Opera lui-même reste bloqué.
+
    Si les stratégies ci-dessous sont retirées, la surveillance les remet en place dans la minute.
    Les blocages sont notés dans `C:\ProgramData\MyControl\journal.log` (et un message s'affiche à
    l'écran sur Windows Pro).

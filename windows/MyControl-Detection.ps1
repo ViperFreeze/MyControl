@@ -146,3 +146,23 @@ function Test-NavigateurInterdit([string]$Chemin, [string]$Nom) {
     $script:CacheVerdicts[$Chemin] = $v
     return $v
 }
+
+# Désinstallation d'Opera : son désinstalleur (opera.exe / launcher.exe / installer.exe lancé avec
+# --uninstall) n'est pas fermé, pour pouvoir retirer Opera depuis Paramètres > Applications.
+# Conditions, toutes obligatoires : programme signé par Opera, nom connu du désinstalleur, et
+# argument --uninstall dans la ligne de commande. Le navigateur Opera lui-même reste bloqué.
+$script:NomsDesinstalleurOpera = @('opera', 'opera_gx', 'launcher', 'installer')
+
+function Test-DesinstallationOpera([string]$Chemin, [string]$Nom, [string]$LigneCommande) {
+    if ([string]::IsNullOrEmpty($Chemin) -or [string]::IsNullOrEmpty($LigneCommande)) { return $false }
+    if ($script:NomsDesinstalleurOpera -notcontains $Nom.ToLowerInvariant()) { return $false }
+    if ($LigneCommande -notmatch '(?i)(^|\s)--uninstall(\s|=|$)') { return $false }
+    $signataire = Get-Signataire $Chemin
+    return [bool]($signataire -and $signataire -match 'O=Opera (Norway|Software)')
+}
+
+# Ligne de commande d'un processus (Get-Process ne la donne pas sous PowerShell 5.1).
+function Get-LigneCommande([int]$Id) {
+    try { return (Get-CimInstance Win32_Process -Filter "ProcessId=$Id" -ErrorAction Stop).CommandLine } catch { }
+    return $null
+}

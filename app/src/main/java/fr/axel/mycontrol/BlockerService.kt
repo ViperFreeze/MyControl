@@ -2,9 +2,12 @@ package fr.axel.mycontrol
 
 import android.accessibilityservice.AccessibilityService
 import android.app.Notification
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.Toast
 import java.util.ArrayDeque
 
@@ -43,6 +46,27 @@ class BlockerService : AccessibilityService() {
     /** Navigateur dont vient l'événement en cours (pour le verrou Samsung). */
     private var navigateurCourant = ""
     private var dernierBlocageVerrou = 0L
+    private var dernierToastVerrou = 0L
+
+    /**
+     * Ronde de surveillance du verrou Samsung : au retour par les applis
+     * récentes, Samsung Internet n'envoie pas toujours d'événement « fenêtre
+     * ouverte », et la fenêtre active peut encore être le lanceur pendant
+     * l'animation. Tant que le verrou est posé, on regarde donc toutes les
+     * 0,5 s si Samsung Internet est à l'écran, sans attendre d'événement.
+     */
+    private val minuterie = Handler(Looper.getMainLooper())
+    private var rondeActive = false
+    private val ronde = object : Runnable {
+        override fun run() {
+            if (VerrouSecret.restantMs(this@BlockerService) <= 0) {
+                rondeActive = false
+                return
+            }
+            samsungAffiche()?.let { bloquerSamsungVerrouille() }
+            minuterie.postDelayed(this, PERIODE_RONDE_MS)
+        }
+    }
 
     /** Mode diagnostic : dernière capture d'écran (texte) et son contenu. */
     private var derniereCapture = 0L
@@ -76,9 +100,17 @@ class BlockerService : AccessibilityService() {
         // Vérifie si une nouvelle version de l'appli existe (et l'installe
         // en silence quand Android le permet).
         MajAppli.verifier(this)
+        // Verrou posé avant un redémarrage ou une mise à jour : on reprend la ronde.
+        demarrerRonde()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        // Changement de fenêtres (retour par les applis récentes, écran
+        // partagé…) : souvent sans nom de paquet, on vérifie directement.
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
+            if (rondeActive) samsungAffiche()?.let { bloquerSamsungVerrouille() }
+            return
+        }
         val paquet = event.packageName?.toString() ?: return
 
         // Le service tourne en continu : on en profite pour vérifier les mises
@@ -321,26 +353,51 @@ class BlockerService : AccessibilityService() {
         if (navigateurCourant !in VerrouSecret.PAQUETS_SAMSUNG) return
         VerrouSecret.verrouiller(this)
         if (Diagnostic.actif(this)) Diagnostic.noter(this, "→ Samsung Internet verrouillé jusqu'à 4h")
+        demarrerRonde()
+    }
+
+    private fun demarrerRonde() {
+        if (rondeActive) return
+        if (VerrouSecret.restantMs(this) <= 0) return
+        rondeActive = true
+        minuterie.postDelayed(ronde, PERIODE_RONDE_MS)
+    }
+
+    /**
+     * Paquet Samsung Internet s'il est affiché (fenêtre active, ou visible en
+     * écran partagé / fenêtre flottante), sinon null.
+     */
+    private fun samsungAffiche(): String? {
+        try {
+            for (w in windows) {
+                if (w.type != AccessibilityWindowInfo.TYPE_APPLICATION) continue
+                val p = w.root?.packageName?.toString() ?: continue
+                if (p in VerrouSecret.PAQUETS_SAMSUNG) return p
+            }
+        } catch (_: Exception) {}
+        val actif = rootInActiveWindow?.packageName?.toString()
+        return actif?.takeIf { it in VerrouSecret.PAQUETS_SAMSUNG }
     }
 
     private fun surveillerVerrouSamsung(event: AccessibilityEvent, paquet: String) {
-        val auPremierPlan = when (event.eventType) {
-            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> true
-            AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED,
-            AccessibilityEvent.TYPE_VIEW_CLICKED,
-            AccessibilityEvent.TYPE_VIEW_SCROLLED,
-            AccessibilityEvent.TYPE_VIEW_SELECTED ->
-                rootInActiveWindow?.packageName?.toString() == paquet
-            else -> false
-        }
-        if (!auPremierPlan) return
+        demarrerRonde()
+        val auPremierPlan = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
+            samsungAffiche() != null
+        if (auPremierPlan) bloquerSamsungVerrouille()
+    }
+
+    private fun bloquerSamsungVerrouille() {
         val maintenant = SystemClock.elapsedRealtime()
-        if (maintenant - dernierBlocageVerrou < 800) return
+        if (maintenant - dernierBlocageVerrou < 500) return
         dernierBlocageVerrou = maintenant
-        if (Diagnostic.actif(this)) Diagnostic.noter(this, "→ BLOQUÉ : Samsung Internet verrouillé (mode Secret)")
         performGlobalAction(GLOBAL_ACTION_HOME)
-        Stats.incrementer(this)
-        Toast.makeText(this, R.string.toast_samsung_verrouille, Toast.LENGTH_LONG).show()
+        // Un seul message toutes les 5 s, même si on renvoie plusieurs fois à l'accueil.
+        if (maintenant - dernierToastVerrou > 5000) {
+            dernierToastVerrou = maintenant
+            if (Diagnostic.actif(this)) Diagnostic.noter(this, "→ BLOQUÉ : Samsung Internet verrouillé (mode Secret)")
+            Stats.incrementer(this)
+            Toast.makeText(this, R.string.toast_samsung_verrouille, Toast.LENGTH_LONG).show()
+        }
     }
 
     // --- Blocage total (navigateurs hors liste blanche) ----------------------------------
@@ -460,9 +517,15 @@ class BlockerService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        minuterie.removeCallbacks(ronde)
+        rondeActive = false
         try { unregisterReceiver(recepteurApplis) } catch (_: Exception) {}
         super.onDestroy()
     }
 
     override fun onInterrupt() {}
+
+    private companion object {
+        const val PERIODE_RONDE_MS = 500L
+    }
 }

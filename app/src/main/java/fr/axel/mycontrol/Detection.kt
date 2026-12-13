@@ -29,7 +29,7 @@ object Detection {
         "com.brave.browser", "com.brave.browser_beta", "com.brave.browser_nightly",
         "org.mozilla.firefox", "org.mozilla.firefox_beta", "org.mozilla.fenix",
         "com.sec.android.app.sbrowser",
-        "com.sec.android.app.sbrowser.beta",   // autorisé : doit donc être surveillé
+        "com.sec.android.app.sbrowser.beta",
         "com.opera.browser", "com.opera.browser.beta",
         "com.opera.gx",                        // Opera GX (navigateur gaming)
         "com.opera.mini.native", "com.opera.mini.native.beta",
@@ -52,8 +52,6 @@ object Detection {
      */
     val NAVIGATEURS_AUTORISES = setOf(
         "com.android.chrome", "com.chrome.beta", "com.chrome.dev", "com.chrome.canary",
-        "com.sec.android.app.sbrowser",        // Samsung Internet
-        "com.sec.android.app.sbrowser.beta",   // Samsung Internet Beta
     )
 
     /**
@@ -62,7 +60,9 @@ object Detection {
      * Navigateurs connus, dont ceux « tout privé » (DuckDuckGo, Focus, Tor…).
      */
     private val APPLIS_BLOQUEES_BASE = setOf(
-        "com.sec.android.app.sbrowser.lite",   // Samsung Internet Lite
+        // Samsung Internet (toutes versions) : bloqué en entier
+        "com.sec.android.app.sbrowser", "com.sec.android.app.sbrowser.beta",
+        "com.sec.android.app.sbrowser.lite",
         "com.opera.browser", "com.opera.browser.beta", "com.opera.gx",
         "com.opera.mini.native", "com.opera.mini.native.beta",
         "com.opera.touch", "com.opera.cryptobrowser",

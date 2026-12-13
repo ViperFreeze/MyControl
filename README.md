@@ -45,7 +45,7 @@ Depuis la mise à jour « Opera GX renforcé », MyControl repère aussi :
 
 Dans l'appli, appuie sur **« Un navigateur passe à travers ? Diagnostic »** → **Démarrer (10 min)**. Ouvre le navigateur, essaie d'ouvrir un onglet privé, puis reviens dans MyControl → **Partager le rapport**. Le rapport liste les textes, identifiants et états (sélectionné, coché) des écrans du navigateur, ainsi que chaque blocage et sa raison. Il ne quitte le téléphone que si tu le partages. Avec ce rapport, il suffit le plus souvent d'ajouter un libellé ou un identifiant dans `detection.json`, sans réinstaller.
 
-**Liste blanche : seuls Chrome et Samsung Internet sont autorisés** (la navigation privée y reste bloquée). Tous les autres navigateurs sont bloqués en entier : dès qu'ils s'ouvrent, MyControl renvoie à l'écran d'accueil, même quand une autre appli ouvre un lien dedans. Sont reconnus :
+**Liste blanche : seul Chrome est autorisé** (la navigation privée y reste bloquée). Samsung Internet est bloqué en entier, comme les autres. Tous les autres navigateurs sont bloqués en entier : dès qu'ils s'ouvrent, MyControl renvoie à l'écran d'accueil, même quand une autre appli ouvre un lien dedans. Sont reconnus :
 - une longue liste de navigateurs connus (Edge, Brave, Firefox, Opera/GX, DuckDuckGo, Firefox Focus, Tor, Vivaldi, Kiwi, UC, Yandex, Via…) ;
 - **toute appli capable d'ouvrir n'importe quelle adresse web** (c'est la définition d'un navigateur) — y compris un navigateur inconnu ou installé plus tard ;
 - toute appli dont le nom de paquet ou le nom affiché trahit un navigateur (« browser », « navigateur », « navegador », « incognito »…), hors explorateurs de fichiers ;
@@ -55,9 +55,7 @@ Dans l'appli, appuie sur **« Un navigateur passe à travers ? Diagnostic »** �
 
 L'appli Google et Google Go restent utilisables, mais leur mode navigation privée est surveillé comme dans Chrome.
 
-**Mode Secret de Samsung Internet : verrou jusqu'à 4h.** Renvoyer à l'accueil ne ferme pas l'onglet Secret, et en y revenant par les applis récentes on retombe sur une page web normale, impossible à reconnaître. Donc dès que le mode Secret est repéré, Samsung Internet est bloqué **en entier** (récents, icône, liens ouverts depuis une autre appli) jusqu'au prochain créneau de 4h du matin (`VerrouSecret.kt`). Chrome reste utilisable. La fin du verrou se calcule avec le chronomètre interne : avancer l'horloge du téléphone ne le lève pas, et un redémarrage le fait repartir (au moins 1 h).
-
-La liste blanche (`NAVIGATEURS_AUTORISES` dans `Detection.kt`) est figée dans l'APK : `detection.json` peut seulement **ajouter** des applis à bloquer (`applis_bloquees`), jamais en autoriser. Pense à choisir Chrome ou Samsung Internet comme navigateur par défaut (Paramètres → Applications → Choisir les applis par défaut → Navigateur).
+La liste blanche (`NAVIGATEURS_AUTORISES` dans `Detection.kt`) est figée dans l'APK : `detection.json` peut seulement **ajouter** des applis à bloquer (`applis_bloquees`), jamais en autoriser. Pense à choisir Chrome comme navigateur par défaut (Paramètres → Applications → Choisir les applis par défaut → Navigateur).
 
 ## Obtenir l'APK
 

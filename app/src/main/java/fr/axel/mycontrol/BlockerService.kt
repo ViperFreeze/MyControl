@@ -22,8 +22,8 @@ import java.util.ArrayDeque
  *  2. Écran détecté : si un onglet privé est quand même affiché
  *     (page d'accueil privée, badge incognito…), on renvoie à l'écran d'accueil.
  *
- * Et un blocage total (liste blanche) : seuls Chrome et Samsung Internet
- * sont autorisés. Tout autre navigateur — connu, inconnu ou installé plus
+ * Et un blocage total (liste blanche) : seul Chrome est autorisé
+ * (Samsung Internet est bloqué en entier). Tout autre navigateur — connu, inconnu ou installé plus
  * tard — est refermé dès qu'il s'affiche, y compris quand une autre appli
  * ouvre un lien dedans.
  */

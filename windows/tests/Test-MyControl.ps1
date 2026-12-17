@@ -35,6 +35,10 @@ Get-ChildItem "$pf86\Microsoft\Edge\Application" -Recurse -Include identity_help
 Test-Cas "$pf\Mozilla Firefox\firefox.exe" $true
 New-FauxProgramme (Join-Path $env:RUNNER_TEMP 'atlas\ChatGPT Atlas.exe')
 Test-Cas (Join-Path $env:RUNNER_TEMP 'atlas\ChatGPT Atlas.exe') $true
+foreach ($n in 'SamsungInternet', 'SamsungBrowser', 'SamsungInternetUwpComponent') {
+    New-FauxProgramme (Join-Path $env:RUNNER_TEMP "samsung\$n.exe")
+    Test-Cas (Join-Path $env:RUNNER_TEMP "samsung\$n.exe") $true
+}
 New-FauxProgramme (Join-Path $env:RUNNER_TEMP 'ie\iexplore.exe')
 Test-Cas (Join-Path $env:RUNNER_TEMP 'ie\iexplore.exe') $true
 # Chromium « portable » renommé : une copie de Chrome non signée doit être bloquée

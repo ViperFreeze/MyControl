@@ -18,6 +18,9 @@ $script:NavigateursConnus = @(
     'lunascape', 'slimbrowser', 'polarity', 'safari', 'ladybird',
     '360chrome', '360se', 'qqbrowser', 'sogouexplorer', 'liebao',
     'blisk', 'naver', 'sputnik', 'aloha', 'kiwi',
+    # Samsung Internet pour PC (renommé « Samsung Browser » en 2026), version Store ou installée.
+    'samsunginternet', 'samsung internet', 'samsungbrowser', 'samsung browser',
+    'samsunginternetuwpcomponent', 'sbrowser',
     # Navigateurs IA : vrais navigateurs avec navigation privée qu'on ne peut pas désactiver.
     'atlas', 'chatgpt atlas', 'chatgptatlas', 'dia', 'genspark', 'neon', 'fellou'
 )
@@ -34,7 +37,7 @@ $script:FichiersMoteur = @('chrome.dll', 'msedge.dll', 'opera_browser.dll', 'bro
 # Marques et mots-clés lus dans les propriétés du fichier (description, produit, éditeur).
 $script:RegexMarques = '(?i)(firefox|chromium|\bopera\b|\bbrave\b|vivaldi|librewolf|waterfox|floorp|' +
     'tor browser|mullvad browser|pale moon|yandex|maxthon|coc coc|cốc cốc|naver whale|thorium|' +
-    'chatgpt atlas|mozilla corporation|brave software|opera norway|vivaldi technologies|' +
+    'chatgpt atlas|samsung internet|samsung browser|mozilla corporation|brave software|opera norway|vivaldi technologies|' +
     'web browser|internet browser|navigateur web|navigateur internet|navegador)'
 $script:RegexPasNavigateur = '(?i)(webview2|thunderbird|edge update|\bupdater?\b)'
 

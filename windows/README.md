@@ -48,7 +48,8 @@ Deux protections qui se complètent :
    - par ses propriétés (description, produit, éditeur : Mozilla, Brave, Opera, Vivaldi…).
 
    Chrome et Edge sont reconnus par leur **signature numérique** (Google, Microsoft) : une copie
-   de Chromium appelée `chrome.exe` ou `msedge.exe` reste bloquée. Internet Explorer reste bloqué.
+   de Chromium appelée `chrome.exe` ou `msedge.exe` reste bloquée. Internet Explorer et Samsung
+   Internet (« Samsung Browser ») restent bloqués.
    Ne sont jamais bloqués : tout ce que Microsoft signe (Copilot, WebView2, Teams, Outlook…),
    Thunderbird, les programmes de Windows, les applis d'IA, et les logiciels signés par leur
    éditeur qui embarquent un moteur de navigateur (sauf si l'éditeur fait des navigateurs :

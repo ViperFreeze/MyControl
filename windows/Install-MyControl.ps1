@@ -19,7 +19,7 @@ if (-not $admin) {
 
 $Source  = Split-Path -Parent $PSCommandPath
 $Dossier = Join-Path $env:ProgramData 'MyControl'
-$Fichiers = @('MyControl-Detection.ps1', 'MyControl-Strategies.ps1', 'MyControl-Surveillance.ps1',
+$Fichiers = @('MyControl-Detection.ps1', 'MyControl-Heure.ps1', 'MyControl-Strategies.ps1', 'MyControl-Surveillance.ps1',
               'MyControl-MiseAJour.ps1', 'Desactiver-MyControl.ps1',
               'Desactiver-MyControl.cmd', 'Mettre-a-jour-MyControl.cmd', 'version.txt')
 

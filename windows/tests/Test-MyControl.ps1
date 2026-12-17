@@ -153,5 +153,23 @@ if (Test-CodeDisponible (D '2026-11-28 04:00') (D '2026-11-28 05:00')) { Write-H
 if (Test-CodeDisponible (D '2026-11-28 04:00') (D '2026-11-28 04:05')) { Write-Host 'ECHEC moins de 10 min'; $echecs++ }
 if (-not (Test-CodeDisponible (D '2026-11-27 23:00') (D '2026-11-28 04:59'))) { Write-Host 'ECHEC 4h59 refusée'; $echecs++ }
 
+# Contournements : Windows Sandbox et WSLg (applis graphiques Linux) bloqués, même signés par Microsoft
+New-FauxProgramme (Join-Path $env:RUNNER_TEMP 'sandbox\WindowsSandbox.exe')
+Test-Cas (Join-Path $env:RUNNER_TEMP 'sandbox\WindowsSandbox.exe') $true
+New-FauxProgramme (Join-Path $env:RUNNER_TEMP 'WSL\msrdc.exe')
+Test-Cas (Join-Path $env:RUNNER_TEMP 'WSL\msrdc.exe') $true
+Test-Cas "$env:windir\System32\mstsc.exe" $false   # Bureau à distance : pas touché
+
+# Heure fiable : vient d'Internet et est convertie en heure de Paris, quel que soit le fuseau du PC
+. (Join-Path $racine 'MyControl-Heure.ps1')
+$hiver = ConvertTo-HeureParis ([datetime]::new(2026, 12, 18, 3, 30, 0, [DateTimeKind]::Utc))
+if ($hiver.Hour -ne 4 -or $hiver.Minute -ne 30) { Write-Host "ECHEC Paris hiver : $hiver"; $echecs++ }
+$ete = ConvertTo-HeureParis ([datetime]::new(2026, 7, 1, 2, 15, 0, [DateTimeKind]::Utc))
+if ($ete.Hour -ne 4) { Write-Host "ECHEC Paris été : $ete"; $echecs++ }
+$reseau = Get-HeureUtcFiable
+if ($null -eq $reseau) { Write-Host 'ECHEC aucune heure Internet' ; $echecs++ }
+elseif ([Math]::Abs(([datetime]::UtcNow - $reseau).TotalMinutes) -gt 5) { Write-Host "ECHEC heure Internet incohérente : $reseau"; $echecs++ }
+else { Write-Host "OK    heure Internet : $($reseau.ToString('u')) (Paris : $((Get-HeureParisFiable).ToString('HH:mm')))" }
+
 if ($echecs) { Write-Host "$echecs échec(s)"; exit 1 }
 Write-Host 'Tous les tests passent.'

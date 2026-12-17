@@ -27,7 +27,7 @@
     <!-- Attente -->
     <string name="attente_etiquette">DEMANDE EN COURS</string>
     <string name="attente_titre">Rendez-vous entre 4h et 5h</string>
-    <string name="attente_detail">Le code de désactivation n\'apparaît qu\'entre 4h et 5h du matin. Il sera disponible dans %1$s. Après 5h, il faudra attendre le lendemain. Redémarrer le téléphone annule la demande. Tu peux annuler la demande quand tu veux.</string>
+    <string name="attente_detail">Le code de désactivation n\'apparaît qu\'entre 4h et 5h du matin. Il sera disponible dans %1$s. Après 5h, il faudra attendre le lendemain. Redémarrer le téléphone ou changer l\'heure à la main annule la demande. Tu peux annuler la demande quand tu veux.</string>
     <string name="duree_min">%1$d min</string>
     <string name="duree_h_min">%1$d h %2$02d min</string>
 
@@ -65,6 +65,8 @@
     <string name="toast_armee">Protection verrouillée. Tout est en place.</string>
     <string name="toast_deverrouille">Déverrouillé 5 minutes. Tu peux désinstaller.</string>
     <string name="toast_code_faux">Code incorrect.</string>
+    <string name="attente_sans_internet">⚠️ Heure non vérifiée : connecte le téléphone à Internet. L\'heure vient d\'Internet (pas de l\'horloge du téléphone, qu\'on pourrait avancer), donc sans connexion le code ne s\'affichera pas.</string>
+    <string name="toast_heure_trafiquee">Heure modifiée à la main : demande de désactivation annulée. MyControl utilise l\'heure d\'Internet.</string>
     <string name="toast_reverrouille">Protection reverrouillée.</string>
     <string name="toast_reglage_protege">Réglage bloqué par MyControl. Lance une demande de désactivation dans l\'appli (code entre 4h et 5h).</string>
     <string name="compteur">%1$d tentative(s) de navigation privée bloquée(s)</string>

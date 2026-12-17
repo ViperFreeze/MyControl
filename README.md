@@ -21,7 +21,7 @@ La protection se **verrouille** d'un bouton. Une fois verrouillée, elle ne peut
 - **Administrateur de l'appareil** : empêche la désinstallation tant qu'il est actif.
 - **Désactivation volontaire** : bouton « Demander la désactivation » → le **code à 6 chiffres** ne s'affiche **qu'entre 4h et 5h du matin** (et au moins 10 min après la demande ; passé 5h, il faut attendre le lendemain) → une fois saisi, une fenêtre de 5 min s'ouvre pour retirer l'administrateur et désinstaller. Ensuite la protection se réarme.
 
-Le délai n'est pas raccourcissable depuis l'appli : il repose sur l'horloge, et avancer l'heure du téléphone ne fait que rendre le code disponible plus tôt… mais passe aussi par l'écran de réglages, lui-même bloqué.
+**Changer l'heure ne sert à rien** : l'heure du créneau 4h-5h ne vient jamais de l'horloge du téléphone. Elle est mesurée sur Internet (en-tête « Date » de grands sites en HTTPS) puis suivie avec le chronomètre interne d'Android, qu'on ne peut pas régler (à défaut, Android 13+ : l'horloge réseau d'Android). Le fuseau est figé sur Paris : changer de fuseau ne sert à rien non plus. Changer l'heure à la main pendant une demande l'**annule**. Les 10 minutes d'attente et la fenêtre de 5 minutes sont mesurées au chronomètre interne (reculer l'heure ne prolonge pas la fenêtre). Sans Internet, l'heure ne peut pas être vérifiée : le code ne s'affiche pas tant que le téléphone n'est pas connecté.
 
 En dernier recours (code perdu, bug) : redémarrer en **mode sans échec** coupe les services d'accessibilité tiers, ce qui permet de retirer l'administrateur et de désinstaller.
 

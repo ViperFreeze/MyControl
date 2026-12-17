@@ -188,6 +188,7 @@ class MainActivity : Activity() {
         super.onResume()
         handler.post(tic)
         MajAppli.verifier(this) { rafraichir() }
+        HeureFiable.synchroniser(this) { rafraichir() }
     }
     override fun onPause() { super.onPause(); handler.removeCallbacks(tic) }
 
@@ -237,9 +238,11 @@ class MainActivity : Activity() {
                 val min = (reste % 3_600_000) / 60_000 + 1
                 val dans = if (h > 0) getString(R.string.duree_h_min, h, min)
                            else getString(R.string.duree_min, min)
+                var detail = getString(R.string.attente_detail, dans)
+                if (!Securite.heureVerifiee(this)) detail += "\n\n" + getString(R.string.attente_sans_internet)
                 carte(
                     getString(R.string.attente_etiquette), "⏳", getString(R.string.attente_titre),
-                    getString(R.string.attente_detail, dans), null, null
+                    detail, null, null
                 )
                 secondaire(getString(R.string.bouton_annuler)) {
                     Securite.annulerDemande(this); rafraichir()

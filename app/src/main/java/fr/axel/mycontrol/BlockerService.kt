@@ -80,6 +80,33 @@ class BlockerService : AccessibilityService() {
         }
     }
 
+    /**
+     * Changement d'heure ou de fuseau à la main : l'heure fiable est remesurée,
+     * et si l'horloge du téléphone s'en écarte, la demande de désactivation en
+     * cours est annulée (le code, lui, ne dépend de toute façon pas de l'horloge).
+     */
+    private val recepteurHeure = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: android.content.Context, i: android.content.Intent) {
+            val service = this@BlockerService
+            HeureFiable.synchroniser(service, forcer = true) {
+                if (Securite.surChangementHeure(service)) {
+                    if (Diagnostic.actif(service)) Diagnostic.noter(service, "→ Heure changée à la main : demande de désactivation annulée")
+                    Toast.makeText(service, R.string.toast_heure_trafiquee, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    /** Tant que l'heure fiable n'est pas connue (hors ligne), on réessaie toutes les 5 min. */
+    private val synchroHeure = object : Runnable {
+        override fun run() {
+            HeureFiable.synchroniser(this@BlockerService) { ok ->
+                minuterie.removeCallbacks(this)
+                minuterie.postDelayed(this, if (ok) PERIODE_SYNCHRO_OK_MS else PERIODE_SYNCHRO_KO_MS)
+            }
+        }
+    }
+
     override fun onServiceConnected() {
         super.onServiceConnected()
         val filtre = android.content.IntentFilter().apply {
@@ -95,6 +122,20 @@ class BlockerService : AccessibilityService() {
                 registerReceiver(recepteurApplis, filtre)
             }
         } catch (_: Exception) {}
+        try {
+            val filtreHeure = android.content.IntentFilter().apply {
+                addAction(android.content.Intent.ACTION_TIME_CHANGED)
+                addAction(android.content.Intent.ACTION_TIMEZONE_CHANGED)
+            }
+            // Diffusions protégées (envoyées par le système uniquement).
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(recepteurHeure, filtreHeure, RECEIVER_EXPORTED)
+            } else {
+                registerReceiver(recepteurHeure, filtreHeure)
+            }
+        } catch (_: Exception) {}
+        // Mesure l'heure fiable (Internet) pour le créneau 4h-5h.
+        minuterie.post(synchroHeure)
         // Applique le cache et déclenche une mise à jour distante si besoin.
         MiseAJour.planifier(this)
         // Vérifie si une nouvelle version de l'appli existe (et l'installe
@@ -519,7 +560,9 @@ class BlockerService : AccessibilityService() {
     override fun onDestroy() {
         minuterie.removeCallbacks(ronde)
         rondeActive = false
+        minuterie.removeCallbacks(synchroHeure)
         try { unregisterReceiver(recepteurApplis) } catch (_: Exception) {}
+        try { unregisterReceiver(recepteurHeure) } catch (_: Exception) {}
         super.onDestroy()
     }
 
@@ -527,5 +570,7 @@ class BlockerService : AccessibilityService() {
 
     private companion object {
         const val PERIODE_RONDE_MS = 500L
+        const val PERIODE_SYNCHRO_OK_MS = 60 * 60_000L
+        const val PERIODE_SYNCHRO_KO_MS = 5 * 60_000L
     }
 }

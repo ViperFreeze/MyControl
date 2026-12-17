@@ -49,6 +49,20 @@ $script:AppsInterdites = @(
 )
 $script:RegexAppsInterdites = '(?i)(telegram|unigram|kotatogram|ayugram|\b64gram\b|twitter|\bX Corp)'
 
+# Contournements : environnements isolés où un navigateur tournerait sans que MyControl le voie.
+# - Windows Sandbox : un Windows jetable avec Edge, hors de portée des stratégies et de la surveillance ;
+# - WSLg : la fenêtre des applis graphiques Linux (Firefox, Chromium installés dans WSL).
+#   Le terminal WSL reste utilisable : seul l'affichage des applis graphiques Linux est coupé.
+# Bloqués même s'ils sont signés par Microsoft.
+$script:AppsContournement = @('windowssandbox', 'windowssandboxclient', 'windowssandboxremotesession',
+                              'windowssandboxserver')
+function Test-Contournement([string]$Chemin, [string]$Nom) {
+    if ($script:AppsContournement -contains $Nom) { return $true }
+    # msrdc.exe de WSLg (C:\Program Files\WSL\ ou ...\lxss\) ; le msrdc du Bureau à distance n'est pas touché.
+    if ($Nom -eq 'msrdc' -and $Chemin -match '(?i)\\(WSL|lxss|wslg)\\') { return $true }
+    return $false
+}
+
 # Applis d'IA : toujours autorisées (Claude, ChatGPT, Copilot, Perplexity, Gemini, Cursor,
 # Ollama, LM Studio...), même si elles embarquent un moteur de navigateur (le navigateur intégré
 # de ChatGPT, l'Edge intégré de Copilot), du moment qu'elles sont signées par leur éditeur.
@@ -101,6 +115,7 @@ function Test-MoteurNavigateur([string]$Dossier) {
 function Get-VerdictNavigateur([string]$Chemin, [string]$Nom) {
     $nom = $Nom.ToLowerInvariant()
     if ($script:AppsInterdites -contains $nom) { return $true }
+    if (Test-Contournement $Chemin $nom) { return $true }
     if ($script:Exceptions -contains $nom) { return $false }
 
     $windir = $env:windir.TrimEnd('\') + '\'

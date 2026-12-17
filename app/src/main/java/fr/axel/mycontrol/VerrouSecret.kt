@@ -21,13 +21,16 @@ import java.util.TimeZone
  * du matin, comme le code de désactivation. Chrome reste utilisable.
  *
  * Anti-triche : la fin du verrou est calculée avec le chronomètre interne
- * (elapsedRealtime), pas avec l'horloge du téléphone qu'on peut avancer.
+ * (elapsedRealtime), et l'heure de départ vient de [HeureFiable] (fuseau de
+ * Paris), pas de l'horloge du téléphone qu'on peut régler. Sans heure fiable,
+ * le verrou dure au moins [DUREE_SANS_HEURE_MS].
  * Après un redémarrage (chronomètre remis à zéro), le verrou repart de
  * l'heure du redémarrage et dure au moins [DUREE_MIN_MS].
  */
 object VerrouSecret {
     private const val FICHIER = "verrou_secret"
     private const val DUREE_MIN_MS = 60 * 60_000L
+    private const val DUREE_SANS_HEURE_MS = 6 * 3_600_000L
 
     /** Paquets de Samsung Internet concernés. */
     val PAQUETS_SAMSUNG = setOf(
@@ -52,10 +55,17 @@ object VerrouSecret {
         return cal.timeInMillis
     }
 
+    /** Durée du verrou s'il est posé maintenant : jusqu'au prochain 4h (heure de Paris fiable). */
+    private fun dureeDepuisMaintenant(c: Context): Long {
+        val fiable = HeureFiable.maintenant(c)
+        val t = fiable ?: System.currentTimeMillis()
+        val duree = maxOf(finVerrou(t, HeureFiable.PARIS) - t, DUREE_MIN_MS)
+        return if (fiable == null) maxOf(duree, DUREE_SANS_HEURE_MS) else duree
+    }
+
     /** Pose (ou prolonge) le verrou à partir de maintenant. */
     fun verrouiller(c: Context) {
-        val maintenant = System.currentTimeMillis()
-        val duree = maxOf(finVerrou(maintenant, TimeZone.getDefault()) - maintenant, DUREE_MIN_MS)
+        val duree = dureeDepuisMaintenant(c)
         val restant = restantMs(c)
         prefs(c).edit()
             .putLong("chrono", SystemClock.elapsedRealtime())
@@ -74,8 +84,7 @@ object VerrouSecret {
         if (nbDemarrages(c) != p.getInt("boot", -1) || chronoActuel < debut) {
             // Redémarrage : on repart de maintenant, sans jamais raccourcir
             // sous la durée minimale.
-            val maintenant = System.currentTimeMillis()
-            duree = maxOf(finVerrou(maintenant, TimeZone.getDefault()) - maintenant, DUREE_MIN_MS)
+            duree = dureeDepuisMaintenant(c)
             debut = chronoActuel
             p.edit().putLong("chrono", debut).putInt("boot", nbDemarrages(c))
                 .putLong("duree", duree).apply()

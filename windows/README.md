@@ -91,6 +91,17 @@ Menu Démarrer → MyControl → **Désactiver MyControl** (ou `Desactiver-MyCon
 après la demande) → on le recopie avant 5h00 → tout est retiré. Passé 5h, il faut attendre le
 lendemain. Le script indique à quelle heure revenir ; une demande reste valable 32 heures.
 
+**Changer l'heure du PC ne sert à rien** : l'heure n'est jamais lue sur l'horloge de Windows.
+Elle vient d'Internet (en-tête « Date » de grands sites en HTTPS) et est convertie en heure de
+Paris, quel que soit le fuseau choisi dans Windows. Sans Internet, le code n'est pas donné.
+En plus, la surveillance compare l'horloge de Windows à l'heure d'Internet (tout de suite après
+un changement d'heure, puis toutes les 15 min) et la **remet à l'heure** si elle est décalée de
+plus de 2 minutes (réglage « heure automatique » réactivé, synchronisation forcée).
+
+**Autres contournements fermés** : Windows Sandbox (un Windows jetable où Edge tournerait sans
+restrictions) est fermé dès qu'il s'ouvre, ainsi que l'affichage des applis graphiques Linux de
+WSL (WSLg : un Firefox installé dans WSL). Le terminal WSL reste utilisable.
+
 ## Limite importante
 
 La protection résiste bien à l'impulsion, mais **pas à un compte administrateur** : un admin peut

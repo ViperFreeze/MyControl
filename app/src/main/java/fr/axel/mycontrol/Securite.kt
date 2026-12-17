@@ -18,11 +18,14 @@ import java.util.TimeZone
  *      du matin : le code n'est visible que dans ce créneau ;
  *   3. entrer le code qui s'affiche alors.
  *
- * Anti-triche : l'heure n'est pas lue sur l'horloge du téléphone (qu'on
- * peut avancer) mais recalculée depuis le moment de la demande avec le
- * chronomètre interne (elapsedRealtime), qui ne se règle pas. Le fuseau
- * horaire est figé au moment de la demande. Un redémarrage remettant ce
- * chronomètre à zéro, il annule la demande en cours.
+ * Anti-triche : l'heure n'est jamais lue sur l'horloge du téléphone (qu'on
+ * peut avancer ou reculer) : elle vient de [HeureFiable] (Internet / horloge
+ * réseau + chronomètre interne), dans le fuseau de Paris, quel que soit le
+ * fuseau réglé. Sans heure fiable (hors ligne), le code n'est pas donné.
+ * Les 10 minutes d'attente et la fenêtre de 5 minutes sont mesurées avec le
+ * chronomètre interne (elapsedRealtime), qui ne se règle pas. Un redémarrage
+ * remettant ce chronomètre à zéro, il annule la demande en cours. Changer
+ * l'heure à la main pendant une demande l'annule aussi.
  * Le code valide ouvre une fenêtre de quelques minutes pendant laquelle
  * l'administrateur peut être retiré et l'appli désinstallée. Ensuite la
  * protection se réarme automatiquement.
@@ -43,6 +46,9 @@ object Securite {
     private fun prefs(c: Context) = c.getSharedPreferences(FICHIER, Context.MODE_PRIVATE)
     private fun maintenant() = System.currentTimeMillis()
 
+    /** L'heure fiable est-elle connue ? (sinon le code ne peut pas être donné) */
+    fun heureVerifiee(c: Context) = HeureFiable.maintenant(c) != null
+
     // --- État de la protection --------------------------------------------
 
     /** La protection est-elle armée ? (seul le code peut l'ouvrir) */
@@ -53,7 +59,7 @@ object Securite {
             .putBoolean("protege", true)
             .remove("demande_a")
             .remove("code")
-            .putLong("fenetre_jusqua", 0)
+            .remove("fenetre_jusqua").remove("fenetre_chrono_fin").remove("fenetre_boot")
             .apply()
     }
 
@@ -76,10 +82,9 @@ object Securite {
     fun demanderDesactivation(c: Context) {
         val code = (SecureRandom().nextInt(900_000) + 100_000).toString() // 6 chiffres
         prefs(c).edit()
-            .putLong("demande_a", maintenant())
+            .putLong("demande_a", HeureFiable.maintenant(c) ?: maintenant())
             .putLong("demande_chrono", SystemClock.elapsedRealtime())
             .putInt("demande_boot", nbDemarrages(c))
-            .putString("demande_fuseau", TimeZone.getDefault().id)
             .putString("code", code)
             .apply()
     }
@@ -91,15 +96,8 @@ object Securite {
             .apply()
     }
 
-    /** Heure « fiable » : heure de la demande + temps réellement écoulé depuis. */
-    private fun maintenantFiable(c: Context): Long {
-        val p = prefs(c)
-        return p.getLong("demande_a", 0) +
-            (SystemClock.elapsedRealtime() - p.getLong("demande_chrono", 0))
-    }
-
-    private fun fuseau(c: Context): TimeZone =
-        TimeZone.getTimeZone(prefs(c).getString("demande_fuseau", null) ?: TimeZone.getDefault().id)
+    /** Fuseau figé : Paris, quel que soit le fuseau réglé sur le téléphone. */
+    private fun fuseau(@Suppress("UNUSED_PARAMETER") c: Context): TimeZone = HeureFiable.PARIS
 
     private fun dansCreneau(t: Long, tz: TimeZone): Boolean {
         val h = Calendar.getInstance(tz).apply { timeInMillis = t }.get(Calendar.HOUR_OF_DAY)
@@ -122,15 +120,18 @@ object Securite {
     fun attenteRestanteMs(c: Context): Long {
         if (!demandeEnCours(c)) return 0
         val tz = fuseau(c)
-        val now = maintenantFiable(c)
-        val minimum = prefs(c).getLong("demande_a", 0) + DELAI_MS
-        return (prochainCreneau(maxOf(now, minimum), tz) - now).coerceAtLeast(0)
+        // Sans heure fiable : estimation pour l'affichage seulement (codeDisponible exige l'heure fiable).
+        val now = HeureFiable.maintenant(c) ?: maintenant()
+        val ecoule = SystemClock.elapsedRealtime() - prefs(c).getLong("demande_chrono", 0)
+        val resteDelai = (DELAI_MS - ecoule).coerceAtLeast(0)
+        return (prochainCreneau(now + resteDelai, tz) - now).coerceAtLeast(0)
     }
 
     /** Heure de disponibilité du code, en heure locale réelle (pour l'affichage). */
     fun disponibleA(c: Context): Long = maintenant() + attenteRestanteMs(c)
 
-    fun codeDisponible(c: Context) = demandeEnCours(c) && attenteRestanteMs(c) == 0L
+    fun codeDisponible(c: Context) =
+        demandeEnCours(c) && heureVerifiee(c) && attenteRestanteMs(c) == 0L
 
     /** Le code n'est renvoyé qu'une fois l'attente écoulée. */
     fun code(c: Context): String? = if (codeDisponible(c)) prefs(c).getString("code", null) else null
@@ -142,18 +143,35 @@ object Securite {
         prefs(c).edit()
             .remove("demande_a")
             .remove("code")
-            .putLong("fenetre_jusqua", maintenant() + FENETRE_MS)
+            .putLong("fenetre_chrono_fin", SystemClock.elapsedRealtime() + FENETRE_MS)
+            .putInt("fenetre_boot", nbDemarrages(c))
             .apply()
         return true
     }
 
     // --- Fenêtre de déverrouillage ----------------------------------------
 
-    fun deverrouilleRestantMs(c: Context) =
-        (prefs(c).getLong("fenetre_jusqua", 0) - maintenant()).coerceAtLeast(0)
+    /** Mesurée au chronomètre interne : reculer l'heure ne prolonge pas la fenêtre. */
+    fun deverrouilleRestantMs(c: Context): Long {
+        val p = prefs(c)
+        if (p.getInt("fenetre_boot", -2) != nbDemarrages(c)) return 0
+        val reste = p.getLong("fenetre_chrono_fin", 0) - SystemClock.elapsedRealtime()
+        return reste.coerceIn(0, FENETRE_MS)
+    }
 
     fun reverrouiller(c: Context) {
-        prefs(c).edit().putLong("fenetre_jusqua", 0).apply()
+        prefs(c).edit().remove("fenetre_chrono_fin").remove("fenetre_boot").remove("fenetre_jusqua").apply()
+    }
+
+    /**
+     * Changement d'heure détecté : si l'horloge s'écarte de l'heure fiable,
+     * la demande en cours est annulée. Renvoie true si une demande a été annulée.
+     */
+    fun surChangementHeure(c: Context): Boolean {
+        if (HeureFiable.horlogeTrafiquee(c) != true) return false
+        if (!demandeEnCours(c)) return false
+        annulerDemande(c)
+        return true
     }
 
     /** Les réglages sensibles sont bloqués si la protection est armée hors fenêtre. */

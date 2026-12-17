@@ -2,6 +2,8 @@
 # Même logique que sur Android : on fait une demande, puis le code n'est donné
 # qu'entre 4h et 5h du matin (et au moins 10 minutes après la demande).
 # Passé 5h, il faut attendre le lendemain. Rien ne permet de raccourcir l'attente.
+# Anti-triche : l'heure vient d'Internet et est convertie en heure de Paris (MyControl-Heure.ps1) ;
+# changer l'heure ou le fuseau horaire du PC ne sert à rien. Sans Internet, pas de code.
 
 param([switch]$FonctionsSeulement)   # utilisé par les tests
 
@@ -46,8 +48,8 @@ function Exit-Pause([string]$Texte) {
 }
 
 function Format-Moment([datetime]$t) {
-    $jour = if ($t.Date -eq (Get-Date).Date) { "aujourd'hui" }
-            elseif ($t.Date -eq (Get-Date).Date.AddDays(1)) { 'demain' }
+    $jour = if ($t.Date -eq $maintenant.Date) { "aujourd'hui" }
+            elseif ($t.Date -eq $maintenant.Date.AddDays(1)) { 'demain' }
             else { 'le ' + $t.ToString('dd/MM') }
     return "$jour à $($t.ToString('HH:mm'))"
 }
@@ -58,22 +60,34 @@ Write-Host ''
 
 if (-not (Test-Path $Dossier)) { Exit-Pause 'MyControl n''est pas installé sur ce PC.' }
 
-$maintenant = Get-Date
+. (Join-Path $Dossier 'MyControl-Heure.ps1')
+$maintenant = Get-HeureParisFiable
+if ($null -eq $maintenant) {
+    Exit-Pause ("Impossible de vérifier l'heure sur Internet : connecte le PC à Internet puis relance ce script.`n" +
+                "(L'horloge du PC n'est pas utilisée, pour qu'on ne puisse pas l'avancer.)")
+}
 $etat = $null
 if (Test-Path $Fichier) {
     try { $etat = Get-Content $Fichier -Raw | ConvertFrom-Json } catch { $etat = $null }
 }
 $heureDemande = $null
 if ($etat) {
-    $heureDemande = if ($etat.heure -is [datetime]) { $etat.heure } else { [datetime]::Parse($etat.heure, $null, 'RoundtripKind') }
-    $heureDemande = $heureDemande.ToLocalTime()
+    if (-not $etat.utc) { $etat = $null }   # ancienne demande, datée avec l'horloge du PC : ignorée
+}
+if ($etat) {
+    $utcDemande = if ($etat.utc -is [datetime]) { $etat.utc.ToUniversalTime() } else {
+        [datetime]::Parse([string]$etat.utc, [Globalization.CultureInfo]::InvariantCulture,
+            [Globalization.DateTimeStyles]::AdjustToUniversal -bor [Globalization.DateTimeStyles]::AssumeUniversal) }
+    $etat.utc = $utcDemande.ToString('yyyy-MM-ddTHH:mm:ssZ')
+    $heureDemande = ConvertTo-HeureParis $utcDemande
     $age = ($maintenant - $heureDemande).TotalHours
     if ($age -lt 0 -or $age -gt $ValiditeHeures) { $etat = $null }   # demande expirée
 }
 
 # --- Pas de demande en cours : on en crée une
 if (-not $etat) {
-    @{ heure = $maintenant.ToString('o') } | ConvertTo-Json | Set-Content $Fichier -Encoding UTF8
+    $utc = [TimeZoneInfo]::ConvertTimeToUtc($maintenant, [TimeZoneInfo]::FindSystemTimeZoneById($script:FuseauParis))
+    @{ utc = $utc.ToString('yyyy-MM-ddTHH:mm:ssZ') } | ConvertTo-Json | Set-Content $Fichier -Encoding UTF8
     $debut = Get-DebutCode $maintenant $maintenant
     Exit-Pause ("Demande enregistrée. Le code ne sera donné qu'entre 4h et 5h du matin.`n" +
                 "Relance ce script $(Format-Moment $debut) (avant 5h00).")
@@ -91,8 +105,8 @@ if (-not $etat.code) {
     $octets = New-Object byte[] 4
     [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($octets)
     $code = ([BitConverter]::ToUInt32($octets, 0) % 1000000).ToString('000000')
-    @{ heure = $heureDemande.ToString('o'); code = $code } | ConvertTo-Json | Set-Content $Fichier -Encoding UTF8
-    $etat = [pscustomobject]@{ heure = $heureDemande; code = $code }
+    @{ utc = $etat.utc; code = $code } | ConvertTo-Json | Set-Content $Fichier -Encoding UTF8
+    $etat = [pscustomobject]@{ utc = $etat.utc; code = $code }
 }
 
 Write-Host "Code de désactivation : $($etat.code)" -ForegroundColor Yellow
@@ -100,7 +114,8 @@ $saisie = Read-Host 'Recopie le code avant 5h00 pour retirer MyControl (ou Entr�
 if ($saisie.Trim() -ne $etat.code) {
     Exit-Pause 'Code incorrect ou annulé : MyControl reste actif.'
 }
-if (-not (Test-CodeDisponible $heureDemande (Get-Date))) {
+$apres = Get-HeureParisFiable
+if ($null -eq $apres -or -not (Test-CodeDisponible $heureDemande $apres)) {
     Exit-Pause 'Il est 5h passées : le code n''est plus accepté. MyControl reste actif, réessaie demain entre 4h et 5h.'
 }
 

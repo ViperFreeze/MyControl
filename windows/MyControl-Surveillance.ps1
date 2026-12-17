@@ -1,7 +1,8 @@
 ﻿# MyControl (Windows) - surveillance.
 # Lancé par la tâche planifiée \MyControl\MyControl (compte SYSTEM, au démarrage).
 # Ferme tout navigateur autre que Chrome et Edge dès qu'il s'ouvre, et remet en place
-# les stratégies des navigateurs si elles ont été retirées.
+# les stratégies des navigateurs si elles ont été retirées. Remet aussi l'horloge à l'heure si
+# quelqu'un l'a changée à la main (le code de désactivation, lui, ne dépend pas de l'horloge).
 
 $ErrorActionPreference = 'SilentlyContinue'
 $Dossier = Join-Path $env:ProgramData 'MyControl'
@@ -14,6 +15,7 @@ if (-not $creee) { exit 0 }
 
 . (Join-Path $Dossier 'MyControl-Detection.ps1')
 . (Join-Path $Dossier 'MyControl-Strategies.ps1')
+. (Join-Path $Dossier 'MyControl-Heure.ps1')
 
 function Write-Journal([string]$Texte) {
     try {
@@ -25,8 +27,15 @@ function Write-Journal([string]$Texte) {
 }
 
 Write-Journal 'Surveillance démarrée'
-$prochaineVerifStrategies = Get-Date
+$prochaineVerifStrategies = [TimeSpan]::Zero
 $DesinstallationVue = @{}
+# Changement d'heure manuel : on compare l'horloge de Windows à un chronomètre interne
+# (qu'on ne peut pas régler). Un saut, ou une vérification périodique, déclenche une
+# comparaison avec l'heure d'Internet ; si l'écart dépasse 2 min, l'horloge est remise à l'heure.
+$chrono = [Diagnostics.Stopwatch]::StartNew()
+$repereHorloge = [datetime]::UtcNow
+$repereChrono = $chrono.Elapsed
+$prochaineVerifHeure = [TimeSpan]::FromSeconds(30)
 
 while ($true) {
     foreach ($p in Get-Process) {
@@ -46,10 +55,23 @@ while ($true) {
         }
     }
 
-    if ((Get-Date) -ge $prochaineVerifStrategies) {
+    $sautSecondes = (([datetime]::UtcNow - $repereHorloge) - ($chrono.Elapsed - $repereChrono)).TotalSeconds
+    if ([Math]::Abs($sautSecondes) -gt 60 -or $chrono.Elapsed -ge $prochaineVerifHeure) {
+        $ecart = Sync-HorlogeSiTrafiquee
+        if ($null -ne $ecart -and [Math]::Abs($ecart) -gt $script:EcartMaxSecondes) {
+            Write-Journal ("Horloge du PC décalée de {0:N0} min par rapport à Internet : remise à l'heure" -f ($ecart / 60))
+        }
+        # Sans Internet, on réessaie dans 2 min ; sinon toutes les 15 min.
+        $delai = if ($null -eq $ecart) { 2 } else { 15 }
+        $prochaineVerifHeure = $chrono.Elapsed + [TimeSpan]::FromMinutes($delai)
+        $repereHorloge = [datetime]::UtcNow
+        $repereChrono = $chrono.Elapsed
+    }
+
+    if ($chrono.Elapsed -ge $prochaineVerifStrategies) {
         $n = Set-MyControlStrategies
         if ($n -gt 0) { Write-Journal "Stratégies remises en place ($n valeur(s))" }
-        $prochaineVerifStrategies = (Get-Date).AddMinutes(1)
+        $prochaineVerifStrategies = $chrono.Elapsed + [TimeSpan]::FromMinutes(1)
     }
 
     Start-Sleep -Milliseconds 1500

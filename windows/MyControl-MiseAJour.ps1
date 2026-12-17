@@ -19,7 +19,7 @@ $Journal = Join-Path $Dossier 'journal.log'
 # Dossier de travail dans ProgramData\MyControl (modifiable par un administrateur uniquement) :
 # un compte standard ne peut pas glisser ses propres fichiers dans la mise à jour.
 $Travail = Join-Path $Dossier 'maj'
-$Fichiers = @('Install-MyControl.ps1', 'MyControl-Detection.ps1', 'MyControl-Strategies.ps1',
+$Fichiers = @('Install-MyControl.ps1', 'MyControl-Detection.ps1', 'MyControl-Heure.ps1', 'MyControl-Strategies.ps1',
               'MyControl-Surveillance.ps1', 'MyControl-MiseAJour.ps1', 'Desactiver-MyControl.ps1')
 
 function Write-Etat([string]$Texte, [string]$Couleur = 'Gray') {

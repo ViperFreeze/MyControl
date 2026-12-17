@@ -65,8 +65,8 @@ Deux protections qui se complètent :
 
 2. **Stratégies officielles des navigateurs** (celles du contrôle parental et des entreprises) :
    - Chrome, Edge (et l'Edge intégré à Copilot), navigateur intégré de ChatGPT : navigation
-     privée et mode Invité désactivés, X et Telegram bloqués, notifications push des sites
-     interdites (aucun site ne peut en demander ni en envoyer) ;
+     privée et mode Invité désactivés, X et Telegram bloqués (les notifications des sites
+     restent autorisées) ;
    - Brave, Chromium, Firefox : navigation privée désactivée **et tous les sites bloqués**,
      pour qu'ils restent inutilisables même s'ils arrivaient à s'ouvrir une seconde.
 

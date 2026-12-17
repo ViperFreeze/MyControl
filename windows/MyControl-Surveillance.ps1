@@ -24,17 +24,6 @@ function Write-Journal([string]$Texte) {
     } catch { }
 }
 
-# Petit message à l'écran (msg.exe n'existe pas sur Windows Famille : dans ce cas, rien).
-$Msg = Join-Path $env:windir 'System32\msg.exe'
-$DernierMessage = @{}
-function Send-Avertissement([string]$Nom) {
-    if (-not (Test-Path $Msg)) { return }
-    $maintenant = Get-Date
-    if ($DernierMessage.ContainsKey($Nom) -and ($maintenant - $DernierMessage[$Nom]).TotalSeconds -lt 60) { return }
-    $DernierMessage[$Nom] = $maintenant
-    Start-Process -FilePath $Msg -ArgumentList '*', '/TIME:8', "MyControl : $Nom est bloqué. Seuls Google Chrome et Microsoft Edge sont autorisés." -WindowStyle Hidden
-}
-
 Write-Journal 'Surveillance démarrée'
 $prochaineVerifStrategies = Get-Date
 $DesinstallationVue = @{}
@@ -53,8 +42,7 @@ while ($true) {
                 continue
             }
             Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
-            Write-Journal "Bloqué : $($p.ProcessName)  ($chemin)"
-            Send-Avertissement $p.ProcessName
+            Write-Journal "Bloqué : $($p.ProcessName)  ($chemin)"   # fermé sans message à l'écran
         }
     }
 

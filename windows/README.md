@@ -60,8 +60,8 @@ Deux protections qui se complètent :
    `--uninstall`. Le navigateur Opera lui-même reste bloqué.
 
    Si les stratégies ci-dessous sont retirées, la surveillance les remet en place dans la minute.
-   Les blocages sont notés dans `C:\ProgramData\MyControl\journal.log` (et un message s'affiche à
-   l'écran sur Windows Pro).
+   Les blocages sont notés dans `C:\ProgramData\MyControl\journal.log`. Le programme est
+   fermé sans aucun message à l'écran.
 
 2. **Stratégies officielles des navigateurs** (celles du contrôle parental et des entreprises) :
    - Chrome, Edge (et l'Edge intégré à Copilot), navigateur intégré de ChatGPT : navigation

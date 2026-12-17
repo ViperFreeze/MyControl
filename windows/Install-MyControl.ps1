@@ -79,28 +79,28 @@ Register-ScheduledTask -TaskName 'MyControl' -TaskPath '\MyControl\' -Action $ac
 Start-ScheduledTask -TaskName 'MyControl' -TaskPath '\MyControl\'
 Write-Info '[3/4] Surveillance démarrée (tâche planifiée \MyControl\MyControl).' 'Green'
 
-# --- 4. Mise à jour automatique (compte SYSTEM) : au démarrage, puis toutes les 3 heures.
-# Lors d'une mise à jour automatique, cette tâche est justement en train de tourner : on ne la
-# réenregistre pas (ça pourrait l'interrompre au milieu), elle existe déjà.
+# --- 4. Mise à jour automatique (compte SYSTEM) : uniquement à 4 h du matin.
+# Si le PC est éteint à 4 h, la mise à jour attend le lendemain 4 h (pas de rattrapage).
 $tacheMaj = Get-ScheduledTask -TaskName 'MiseAJour' -TaskPath '\MyControl\' -ErrorAction SilentlyContinue
-if (-not ($Silencieux -and $tacheMaj)) {
+$declencheursMaj = @(New-ScheduledTaskTrigger -Daily -At '04:00')
+$reglagesMaj = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
+    -RunOnlyIfNetworkAvailable -MultipleInstances IgnoreNew `
+    -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
+if ($Silencieux -and $tacheMaj) {
+    # Mise à jour automatique : cette tâche est justement en train de tourner. On ne la
+    # réenregistre pas (ça pourrait l'interrompre), on change seulement son horaire.
+    Set-ScheduledTask -TaskName 'MiseAJour' -TaskPath '\MyControl\' `
+        -Trigger $declencheursMaj -Settings $reglagesMaj -ErrorAction SilentlyContinue | Out-Null
+}
+else {
     $scriptMaj = Join-Path $Dossier 'MyControl-MiseAJour.ps1'
     $actionMaj = New-ScheduledTaskAction -Execute 'powershell.exe' `
         -Argument "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$scriptMaj`" -Auto"
-    $demarrage = New-ScheduledTaskTrigger -AtStartup
-    $demarrage.Delay = 'PT3M'   # laisser le temps à la connexion Internet d'arriver
-    $declencheursMaj = @(
-        $demarrage,
-        (New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(10) -RepetitionInterval (New-TimeSpan -Hours 3))
-    )
-    $reglagesMaj = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
-        -StartWhenAvailable -RunOnlyIfNetworkAvailable -MultipleInstances IgnoreNew `
-        -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
     Register-ScheduledTask -TaskName 'MiseAJour' -TaskPath '\MyControl\' -Action $actionMaj `
         -Trigger $declencheursMaj -Settings $reglagesMaj -Principal $compte `
         -Description 'MyControl : installe automatiquement la dernière version publiée sur GitHub.' -Force | Out-Null
 }
-Write-Info '[4/4] Mise à jour automatique activée (au démarrage, puis toutes les 3 heures).' 'Green'
+Write-Info '[4/4] Mise à jour automatique activée (tous les jours à 4 h du matin).' 'Green'
 
 # --- Raccourcis dans le menu Démarrer (pour tous les comptes)
 try {

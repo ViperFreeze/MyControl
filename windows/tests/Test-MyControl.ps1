@@ -117,6 +117,9 @@ if ((Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Google\Chrome').IncognitoModeAvai
 if ((Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Edge').InPrivateModeAvailability -ne 1) { Write-Host 'ECHEC Edge InPrivate'; $echecs++ }
 if ((Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\URLBlocklist').'1' -ne 'x.com') { Write-Host 'ECHEC Edge : liste de sites'; $echecs++ }
 if ((Get-ItemProperty 'HKLM:\SOFTWARE\Policies\OpenAI\Codex').IncognitoModeAvailability -ne 1) { Write-Host 'ECHEC ChatGPT'; $echecs++ }
+foreach ($c in 'Google\Chrome', 'Microsoft\Edge', 'OpenAI\Codex') {
+    if ((Get-ItemProperty "HKLM:\SOFTWARE\Policies\$c").DefaultNotificationsSetting -ne 2) { Write-Host "ECHEC notifications $c"; $echecs++ }
+}
 $listeChrome = (Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Google\Chrome\URLBlocklist').PSObject.Properties |
     Where-Object { $_.Name -match '^\d+$' } | ForEach-Object { $_.Value }
 Write-Host "Chrome bloque : $($listeChrome -join ', ')"

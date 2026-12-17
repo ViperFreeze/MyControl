@@ -41,6 +41,9 @@ Verifier (Test-Path (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Pr
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Dossier 'MyControl-MiseAJour.ps1') -Auto -Zip $v2.Zip
 Verifier ($LASTEXITCODE -eq 0) 'mise à jour vers v2'
 Verifier ((Version-Installee) -eq 'v2') 'version v2 installée'
+$tm = Get-ScheduledTask -TaskName 'MiseAJour' -TaskPath '\MyControl\' -ErrorAction SilentlyContinue
+$dt = @($tm.Triggers)
+Verifier (($dt.Count -eq 1) -and ($dt[0].CimClass.CimClassName -eq 'MSFT_TaskDailyTrigger') -and (([datetime]$dt[0].StartBoundary).ToString('HH:mm') -eq '04:00')) 'mise à jour seulement à 4 h'
 Start-Sleep -Seconds 3
 $surv = @(Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" |
     Where-Object { $_.CommandLine -like '*MyControl-Surveillance.ps1*' })

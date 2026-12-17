@@ -1,8 +1,8 @@
 ﻿# MyControl (Windows) - mise à jour.
 # Télécharge la dernière version publiée sur GitHub et l'installe à la place de l'ancienne,
 # sans code de désactivation et sans rien supprimer à la main.
-# - Automatique : la tâche planifiée \MyControl\MiseAJour lance ce script (-Auto) au démarrage
-#   du PC puis toutes les 3 heures.
+# - Automatique : la tâche planifiée \MyControl\MiseAJour lance ce script (-Auto) tous les jours
+#   à 4 h du matin, et seulement à ce moment-là.
 # - Manuelle : menu Démarrer > MyControl > « Mettre à jour MyControl ».
 # Une mise à jour ne peut venir que de la Release officielle du dépôt ViperFreeze/MyControl :
 # elle ne permet donc pas de désactiver MyControl.

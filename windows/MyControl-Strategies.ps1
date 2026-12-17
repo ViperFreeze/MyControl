@@ -1,6 +1,6 @@
 ﻿# MyControl (Windows) - stratégies officielles des navigateurs.
 # Chrome, Edge et le navigateur intégré de ChatGPT : navigation privée et mode Invité désactivés,
-# X et Telegram bloqués.
+# X et Telegram bloqués, notifications push des sites interdites.
 # Autres navigateurs : navigation privée désactivée ET toutes les adresses bloquées,
 # pour qu'ils restent inutilisables même s'ils arrivaient à s'ouvrir.
 
@@ -8,14 +8,17 @@ $script:StrategiesValeurs = @(
     # Google Chrome (autorisé)
     @{ Cle = 'HKLM:\SOFTWARE\Policies\Google\Chrome'; Nom = 'IncognitoModeAvailability'; Valeur = 1 }
     @{ Cle = 'HKLM:\SOFTWARE\Policies\Google\Chrome'; Nom = 'BrowserGuestModeEnabled';   Valeur = 0 }
+    @{ Cle = 'HKLM:\SOFTWARE\Policies\Google\Chrome'; Nom = 'DefaultNotificationsSetting'; Valeur = 2 }
     # Microsoft Edge (autorisé ; vaut aussi pour l'Edge intégré à Copilot)
     @{ Cle = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'; Nom = 'InPrivateModeAvailability'; Valeur = 1 }
     @{ Cle = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'; Nom = 'BrowserGuestModeEnabled';   Valeur = 0 }
+    @{ Cle = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'; Nom = 'DefaultNotificationsSetting'; Valeur = 2 }
     @{ Cle = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'; Nom = 'StartupBoostEnabled';       Valeur = 0 }
     @{ Cle = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'; Nom = 'BackgroundModeEnabled';     Valeur = 0 }
     # ChatGPT (appli de bureau) : son navigateur intégré lit les stratégies Chromium à cet endroit
     @{ Cle = 'HKLM:\SOFTWARE\Policies\OpenAI\Codex'; Nom = 'IncognitoModeAvailability'; Valeur = 1 }
     @{ Cle = 'HKLM:\SOFTWARE\Policies\OpenAI\Codex'; Nom = 'BrowserGuestModeEnabled';   Valeur = 0 }
+    @{ Cle = 'HKLM:\SOFTWARE\Policies\OpenAI\Codex'; Nom = 'DefaultNotificationsSetting'; Valeur = 2 }
     # Brave
     @{ Cle = 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave'; Nom = 'IncognitoModeAvailability'; Valeur = 1 }
     @{ Cle = 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave'; Nom = 'TorDisabled';               Valeur = 1 }

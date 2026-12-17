@@ -65,15 +65,16 @@ Deux protections qui se complètent :
 
 2. **Stratégies officielles des navigateurs** (celles du contrôle parental et des entreprises) :
    - Chrome, Edge (et l'Edge intégré à Copilot), navigateur intégré de ChatGPT : navigation
-     privée et mode Invité désactivés, X et Telegram bloqués ;
+     privée et mode Invité désactivés, X et Telegram bloqués, notifications push des sites
+     interdites (aucun site ne peut en demander ni en envoyer) ;
    - Brave, Chromium, Firefox : navigation privée désactivée **et tous les sites bloqués**,
      pour qu'ils restent inutilisables même s'ils arrivaient à s'ouvrir une seconde.
 
 ## Mettre à jour
 
-**Rien à faire :** MyControl vérifie tout seul s'il existe une nouvelle version au démarrage du
-PC, puis toutes les 3 heures, et l'installe à la place de l'ancienne. Pas de code, pas d'attente
-jusqu'à 4h, rien à supprimer.
+**Rien à faire :** MyControl vérifie tout seul s'il existe une nouvelle version **tous les jours
+à 4 h du matin, et seulement à ce moment-là**, puis l'installe à la place de l'ancienne. Si le PC
+est éteint ou sans Internet à 4 h, la mise à jour attend le lendemain. Pas de code, rien à supprimer.
 
 Pour mettre à jour tout de suite : menu Démarrer → **MyControl** → **Mettre à jour MyControl**
 (ou `C:\ProgramData\MyControl\Mettre-a-jour-MyControl.cmd`) → **Oui**.

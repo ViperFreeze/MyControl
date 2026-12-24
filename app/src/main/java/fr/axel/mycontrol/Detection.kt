@@ -324,6 +324,11 @@ object Detection {
 
     val NAVIGATEURS: Set<String> get() = navigateurs
 
+    @Volatile private var sitesInterdits: Set<String> = Sites.BASE
+
+    /** L'adresse affichée dans la barre de Chrome est-elle celle d'un site interdit ? */
+    fun estSiteInterdit(barre: CharSequence?) = Sites.estInterdit(barre, sitesInterdits)
+
     /**
      * Applis bloquées en entier. La base ne peut pas être retirée à distance :
      * detection.json peut seulement AJOUTER des applis (clé « applis_bloquees »).
@@ -343,6 +348,7 @@ object Detection {
             motsClic = MOTS_CLIC_BASE + lireListe(o, "mots_clic").map { it.lowercase(Locale.ROOT) }
             phrasesEcran = PHRASES_ECRAN_BASE + lireListe(o, "phrases_ecran").map { it.lowercase(Locale.ROOT) }
             idsEcran = IDS_ECRAN_BASE + lireListe(o, "ids_ecran").map { it.lowercase(Locale.ROOT) }
+            sitesInterdits = Sites.BASE + lireListe(o, "sites_bloques").map { it.trim().lowercase(Locale.ROOT) }
             // Jamais d'appli système de réglages ni MyControl lui-même : ce
             // serait un moyen de se bloquer hors du téléphone.
             lancementsPrives = LANCEMENTS_PRIVES_BASE + lireListe(o, "lancements_prives").map { it.lowercase(Locale.ROOT) }

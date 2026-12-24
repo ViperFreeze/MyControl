@@ -22,6 +22,8 @@ moteur de navigateur sans en être un (Steam, Spotify, jeux, logiciels pro…) n
   Telegram Web), `t.me` et `telegram.me` sont bloqués, sous-domaines compris. Les tweets intégrés
   dans d'autres sites ne s'affichent donc plus non plus.
 
+**Les sites Tube8 et ToonFR sont bloqués** dans Chrome, Edge et l'appli ChatGPT, sous-domaines compris.
+
 ## Télécharger
 
 Lien direct : <https://github.com/ViperFreeze/MyControl/releases/download/windows/MyControl-Windows.zip>

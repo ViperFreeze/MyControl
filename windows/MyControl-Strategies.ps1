@@ -1,6 +1,6 @@
 ﻿# MyControl (Windows) - stratégies officielles des navigateurs.
 # Chrome, Edge et le navigateur intégré de ChatGPT : navigation privée et mode Invité désactivés,
-# X et Telegram bloqués. Les notifications des sites restent autorisées.
+# X, Telegram, Tube8 et ToonFR bloqués. Les notifications des sites restent autorisées.
 # Autres navigateurs : navigation privée désactivée ET toutes les adresses bloquées,
 # pour qu'ils restent inutilisables même s'ils arrivaient à s'ouvrir.
 
@@ -26,9 +26,10 @@ $script:StrategiesValeurs = @(
 )
 
 # Listes d'adresses bloquées (valeurs "1", "2"... de la clé).
-# Chrome, Edge, ChatGPT : uniquement X (ex-Twitter) et Telegram, sous-domaines compris.
+# Chrome, Edge, ChatGPT : uniquement X (ex-Twitter), Telegram, Tube8 et ToonFR, sous-domaines compris.
 # Autres navigateurs : toutes les adresses.
-$script:SitesInterdits = @('x.com', 'twitter.com', 't.co', 'twimg.com', 'telegram.org', 'telegram.me', 't.me')
+$script:SitesInterdits = @('x.com', 'twitter.com', 't.co', 'twimg.com', 'telegram.org', 'telegram.me', 't.me',
+    'tube8.com', 'tube8.fr', 'tube8.es', 'tube8.net', 'toonfr.com', 'toonfr.fr', 'toonfr.net', 'toonfr.org')
 $script:StrategiesListes = @(
     @{ Cle = 'HKLM:\SOFTWARE\Policies\Google\Chrome\URLBlocklist';             Valeurs = $script:SitesInterdits }
     @{ Cle = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\URLBlocklist';            Valeurs = $script:SitesInterdits }

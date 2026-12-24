@@ -53,6 +53,8 @@ Dans l'appli, appuie sur **« Un navigateur passe à travers ? Diagnostic »** �
 
 **X (ex-Twitter) et Telegram sont bloqués en entier** (ainsi que X Lite, Telegram X, Telegram Web/bêta et les clients alternatifs comme Nekogram, Plus Messenger, Nicegram…) : dès qu'ils s'ouvrent, MyControl renvoie à l'écran d'accueil. Cette liste (`APPLIS_INTERDITES` dans `Detection.kt`) est figée dans l'APK et ne peut pas être levée par `detection.json`.
 
+**Sites bloqués dans Chrome** : `tube8` et `toonfr`, quelle que soit l'extension (.com, .fr…) et sous-domaines compris. MyControl lit la barre d'adresse et revient à la page précédente (ou ouvre un onglet neutre). Liste de base dans `Sites.kt` ; `sites_bloques` dans `detection.json` permet d'en ajouter sans réinstaller.
+
 L'appli Google et Google Go restent utilisables, mais leur mode navigation privée est surveillé comme dans Chrome.
 
 La liste blanche (`NAVIGATEURS_AUTORISES` dans `Detection.kt`) est figée dans l'APK : `detection.json` peut seulement **ajouter** des applis à bloquer (`applis_bloquees`), jamais en autoriser. Pense à choisir Chrome comme navigateur par défaut (Paramètres → Applications → Choisir les applis par défaut → Navigateur).

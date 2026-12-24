@@ -62,6 +62,7 @@
     <string name="toast_appli_bloquee">Ce navigateur est bloqué par MyControl. Utilise Chrome.</string>
     <string name="toast_samsung_verrouille">Mode Secret détecté : Samsung Internet est bloqué jusqu\'à 4h du matin. Utilise Chrome.</string>
     <string name="toast_appli_interdite">Cette appli (X / Telegram) est bloquée par MyControl.</string>
+    <string name="toast_site_interdit">Ce site est bloqué par MyControl.</string>
     <string name="toast_armee">Protection verrouillée. Tout est en place.</string>
     <string name="toast_deverrouille">Déverrouillé 5 minutes. Tu peux désinstaller.</string>
     <string name="toast_code_faux">Code incorrect.</string>

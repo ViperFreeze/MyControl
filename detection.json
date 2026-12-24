@@ -56,6 +56,10 @@
     "ir.ilmili.telegraph",
     "app.nicegram"
   ],
+  "sites_bloques": [
+    "tube8",
+    "toonfr"
+  ],
   "mots_clic": [
     "privé",
     "private",

@@ -128,6 +128,10 @@ $listeChrome = (Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Google\Chrome\URLBlock
 Write-Host "Chrome bloque : $($listeChrome -join ', ')"
 if ($listeChrome -contains '*') { Write-Host 'ECHEC Chrome entièrement bloqué !'; $echecs++ }
 if (-not ($listeChrome -contains 'x.com' -and $listeChrome -contains 'telegram.org')) { Write-Host 'ECHEC X/Telegram non bloqués dans Chrome'; $echecs++ }
+foreach ($c in 'Google\Chrome', 'Microsoft\Edge', 'OpenAI\Codex') {
+    $v = (Get-ItemProperty "HKLM:\SOFTWARE\Policies\$c\URLBlocklist").PSObject.Properties | ForEach-Object { $_.Value }
+    foreach ($site in 'tube8.com', 'toonfr.com') { if ($v -notcontains $site) { Write-Host "ECHEC $site non bloqué ($c)"; $echecs++ } }
+}
 if ((Set-MyControlStrategies) -ne 0) { Write-Host 'ECHEC : réécriture inutile'; $echecs++ }
 Remove-MyControlStrategies
 if ((Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Google\Chrome' -ErrorAction SilentlyContinue).IncognitoModeAvailability) { Write-Host 'ECHEC retrait'; $echecs++ }

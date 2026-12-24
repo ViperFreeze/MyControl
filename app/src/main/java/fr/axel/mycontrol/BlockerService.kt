@@ -68,6 +68,14 @@ class BlockerService : AccessibilityService() {
         }
     }
 
+    /** Sites interdits : vérification groupée, au plus une toutes les 0,4 s. */
+    private var verifSitePrevue = false
+    private var dernierBlocageSite = 0L
+    private val verifSite = Runnable {
+        verifSitePrevue = false
+        navigateurSurSiteInterdit()?.let { bloquerSite(it) }
+    }
+
     /** Mode diagnostic : dernière capture d'écran (texte) et son contenu. */
     private var derniereCapture = 0L
     private var dernierArbre = ""
@@ -197,6 +205,9 @@ class BlockerService : AccessibilityService() {
         }
 
         if (Diagnostic.actif(this)) capturer(event, paquet)
+
+        // Toujours APRÈS l'événement : le dernier changement d'adresse n'est jamais manqué.
+        if (paquet in Detection.NAVIGATEURS_AUTORISES) prevoirVerifSite(DELAI_VERIF_SITE_MS)
 
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             val maintenant = SystemClock.elapsedRealtime()
@@ -441,6 +452,60 @@ class BlockerService : AccessibilityService() {
         }
     }
 
+    // --- Sites interdits dans Chrome ----------------------------------------
+
+    private fun prevoirVerifSite(delai: Long) {
+        if (verifSitePrevue) return
+        verifSitePrevue = true
+        minuterie.postDelayed(verifSite, delai)
+    }
+
+    /** Paquet du navigateur visible (écran partagé compris) affichant un site interdit, sinon null. */
+    private fun navigateurSurSiteInterdit(): String? {
+        val racines = ArrayList<AccessibilityNodeInfo>()
+        try {
+            for (w in windows) {
+                if (w.type == AccessibilityWindowInfo.TYPE_APPLICATION) w.root?.let { racines.add(it) }
+            }
+        } catch (_: Exception) {}
+        if (racines.isEmpty()) rootInActiveWindow?.let { racines.add(it) }
+        for (r in racines) {
+            val p = r.packageName?.toString() ?: continue
+            if (p !in Detection.NAVIGATEURS_AUTORISES) continue
+            // Barre sélectionnée = adresse en cours de frappe : on attend la page.
+            val interdit = r.findAccessibilityNodeInfosByViewId("$p:id/url_bar")
+                .any { !it.isFocused && Detection.estSiteInterdit(it.text) }
+            if (interdit) return p
+        }
+        return null
+    }
+
+    /**
+     * 1er blocage : Retour (page précédente). Si le site est encore là ou
+     * revient vite (redirection, onglet sans historique), on ouvre un onglet
+     * neutre : sinon Chrome se rouvrirait sans cesse sur ce site.
+     */
+    private fun bloquerSite(paquet: String) {
+        val maintenant = SystemClock.elapsedRealtime()
+        val recidive = dernierBlocageSite != 0L && maintenant - dernierBlocageSite < RECIDIVE_SITE_MS
+        dernierBlocageSite = maintenant
+        if (Diagnostic.actif(this)) Diagnostic.noter(this, "→ BLOQUÉ : site interdit")
+        if (!recidive) {
+            performGlobalAction(GLOBAL_ACTION_BACK)
+        } else try {
+            startActivity(
+                android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(PAGE_NEUTRE))
+                    .setPackage(paquet)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        } catch (_: Exception) {
+            performGlobalAction(GLOBAL_ACTION_HOME)
+        }
+        Stats.incrementer(this)
+        Toast.makeText(this, R.string.toast_site_interdit, Toast.LENGTH_SHORT).show()
+        prevoirVerifSite(DELAI_RECONTROLE_SITE_MS)
+    }
+
     // --- Blocage total (navigateurs hors liste blanche) ----------------------------------
 
     private fun surveillerAppliBloquee(event: AccessibilityEvent, paquet: String) {
@@ -559,6 +624,7 @@ class BlockerService : AccessibilityService() {
 
     override fun onDestroy() {
         minuterie.removeCallbacks(ronde)
+        minuterie.removeCallbacks(verifSite)
         rondeActive = false
         minuterie.removeCallbacks(synchroHeure)
         try { unregisterReceiver(recepteurApplis) } catch (_: Exception) {}
@@ -570,6 +636,10 @@ class BlockerService : AccessibilityService() {
 
     private companion object {
         const val PERIODE_RONDE_MS = 500L
+        const val DELAI_VERIF_SITE_MS = 400L
+        const val DELAI_RECONTROLE_SITE_MS = 1500L
+        const val RECIDIVE_SITE_MS = 2 * 60_000L
+        const val PAGE_NEUTRE = "https://www.google.com/"
         const val PERIODE_SYNCHRO_OK_MS = 60 * 60_000L
         const val PERIODE_SYNCHRO_KO_MS = 5 * 60_000L
     }

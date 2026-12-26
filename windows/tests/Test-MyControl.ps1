@@ -139,27 +139,13 @@ foreach ($c in 'Google\Chrome', 'Microsoft\Edge', 'OpenAI\Codex') {
 }
 if ((Set-MyControlStrategies) -ne 0) { Write-Host 'ECHEC : réécriture inutile'; $echecs++ }
 
-# Essai réel : Chrome et Edge refusent-ils la page de test « adulte » de Cloudflare et les .xxx,
-# tout en ouvrant un site normal ?
-function Get-Page([string]$Exe, [string]$Url) {
-    $profil = Join-Path $env:TEMP ('mc-' + [guid]::NewGuid())
-    $sortie = "$profil.txt"
-    $p = Start-Process $Exe -PassThru -RedirectStandardOutput $sortie -RedirectStandardError "$profil.err" -ArgumentList `
-        '--headless=new', '--disable-gpu', '--no-first-run', "--user-data-dir=$profil", '--timeout=15000', '--dump-dom', $Url
-    if (-not $p.WaitForExit(60000)) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
-    return [string](Get-Content $sortie -Raw -ErrorAction SilentlyContinue)
-}
+# Essai réel : Chrome et Edge refusent-ils les sites pour adultes, tout en ouvrant un site normal ?
+$port = 9333
 foreach ($exe in "$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "$pf86\Microsoft\Edge\Application\msedge.exe") {
     if (-not (Test-Path $exe)) { Write-Host "Absent, non testé : $exe"; continue }
-    $nom = Split-Path $exe -Leaf
-    foreach ($essai in @(@('https://example.com/', ''), @('https://nic.xxx/', 'ERR_BLOCKED_BY_ADMINISTRATOR'),
-            @('https://nudity.testcategory.com/', 'ERR_'))) {
-        $page = Get-Page $exe $essai[0]
-        $code = [regex]::Match($page, 'ERR_[A-Z_]+').Value
-        Write-Host "$nom $($essai[0]) -> $($page.Length) caractères $code"
-        if ($essai[1]) { $ok = $code -like "$($essai[1])*" } else { $ok = $page -match 'Example Domain' }
-        if (-not $ok) { Write-Host "ECHEC essai réel $nom $($essai[0])"; $echecs++ }
-    }
+    node (Join-Path $PSScriptRoot 'Essai-Navigateur.mjs') $exe $port
+    if ($LASTEXITCODE -ne 0) { $echecs++ }
+    $port++
 }
 Remove-MyControlStrategies
 if ((Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Google\Chrome' -ErrorAction SilentlyContinue).IncognitoModeAvailability) { Write-Host 'ECHEC retrait'; $echecs++ }

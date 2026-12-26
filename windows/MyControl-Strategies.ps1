@@ -1,8 +1,12 @@
 ﻿# MyControl (Windows) - stratégies officielles des navigateurs.
 # Chrome, Edge et le navigateur intégré de ChatGPT : navigation privée et mode Invité désactivés,
-# X, Telegram, Tube8 et ToonFR bloqués. Les notifications des sites restent autorisées.
+# X, Telegram, Tube8, ToonFR et les sites pornographiques bloqués. Les notifications des sites restent autorisées.
 # Autres navigateurs : navigation privée désactivée ET toutes les adresses bloquées,
 # pour qu'ils restent inutilisables même s'ils arrivaient à s'ouvrir.
+
+# DNS qui refuse les sites pour adultes. Mode « automatic » : s'il est injoignable
+# (réseau d'école, portail Wi-Fi...), le navigateur revient au DNS habituel.
+$script:DnsFamilial = 'https://family.cloudflare-dns.com/dns-query'
 
 $script:StrategiesValeurs = @(
     # Google Chrome (autorisé)
@@ -16,6 +20,15 @@ $script:StrategiesValeurs = @(
     # ChatGPT (appli de bureau) : son navigateur intégré lit les stratégies Chromium à cet endroit
     @{ Cle = 'HKLM:\SOFTWARE\Policies\OpenAI\Codex'; Nom = 'IncognitoModeAvailability'; Valeur = 1 }
     @{ Cle = 'HKLM:\SOFTWARE\Policies\OpenAI\Codex'; Nom = 'BrowserGuestModeEnabled';   Valeur = 0 }
+    # Sites pornographiques : DNS familial, plus le filtre SafeSites de Google (absent d'Edge)
+    @{ Cle = 'HKLM:\SOFTWARE\Policies\Google\Chrome'; Nom = 'DnsOverHttpsMode';      Valeur = 'automatic'; Type = 'String' }
+    @{ Cle = 'HKLM:\SOFTWARE\Policies\Google\Chrome'; Nom = 'DnsOverHttpsTemplates'; Valeur = $script:DnsFamilial; Type = 'String' }
+    @{ Cle = 'HKLM:\SOFTWARE\Policies\Google\Chrome'; Nom = 'SafeSitesFilterBehavior'; Valeur = 1 }
+    @{ Cle = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'; Nom = 'DnsOverHttpsMode';      Valeur = 'automatic'; Type = 'String' }
+    @{ Cle = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'; Nom = 'DnsOverHttpsTemplates'; Valeur = $script:DnsFamilial; Type = 'String' }
+    @{ Cle = 'HKLM:\SOFTWARE\Policies\OpenAI\Codex'; Nom = 'DnsOverHttpsMode';      Valeur = 'automatic'; Type = 'String' }
+    @{ Cle = 'HKLM:\SOFTWARE\Policies\OpenAI\Codex'; Nom = 'DnsOverHttpsTemplates'; Valeur = $script:DnsFamilial; Type = 'String' }
+    @{ Cle = 'HKLM:\SOFTWARE\Policies\OpenAI\Codex'; Nom = 'SafeSitesFilterBehavior'; Valeur = 1 }
     # Brave
     @{ Cle = 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave'; Nom = 'IncognitoModeAvailability'; Valeur = 1 }
     @{ Cle = 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave'; Nom = 'TorDisabled';               Valeur = 1 }
@@ -26,10 +39,19 @@ $script:StrategiesValeurs = @(
 )
 
 # Listes d'adresses bloquées (valeurs "1", "2"... de la clé).
-# Chrome, Edge, ChatGPT : uniquement X (ex-Twitter), Telegram, Tube8 et ToonFR, sous-domaines compris.
+# Chrome, Edge, ChatGPT : uniquement X (ex-Twitter), Telegram, Tube8, ToonFR et
+# les sites pornographiques les plus connus (1000 adresses au maximum), sous-domaines compris.
+# 'xxx', 'porn'... seuls bloquent toute l'extension. Le DNS familial s'occupe du reste.
 # Autres navigateurs : toutes les adresses.
 $script:SitesInterdits = @('x.com', 'twitter.com', 't.co', 'twimg.com', 'telegram.org', 'telegram.me', 't.me',
-    'tube8.com', 'tube8.fr', 'tube8.es', 'tube8.net', 'toonfr.com', 'toonfr.fr', 'toonfr.net', 'toonfr.org')
+    'tube8.com', 'tube8.fr', 'tube8.es', 'tube8.net', 'toonfr.com', 'toonfr.fr', 'toonfr.net', 'toonfr.org',
+    'xxx', 'porn', 'sex', 'adult',
+    'pornhub.com', 'pornhub.org', 'xvideos.com', 'xvideos.es', 'xvideos2.com', 'xnxx.com', 'xnxx.es', 'xhamster.com', 'xhamster.desi', 'xhamster2.com', 'xhamster3.com', 'xhamsterlive.com', 'youporn.com', 'redtube.com',
+    'spankbang.com', 'spankbang.party', 'eporner.com', 'beeg.com', 'porn.com', 'hqporner.com', 'tnaflix.com', 'drtuber.com', 'txxx.com', 'hclips.com', 'youjizz.com', 'motherless.com',
+    'erome.com', 'redgifs.com', 'thothub.to', 'coomer.su', 'coomer.st', 'simpcity.su', 'brazzers.com', 'onlyfans.com', 'fansly.com', 'mym.fans',
+    'chaturbate.com', 'stripchat.com', 'bongacams.com', 'livejasmin.com', 'cam4.com', 'cam4.fr', 'camsoda.com', 'myfreecams.com',
+    'nhentai.net', 'hanime.tv', 'e-hentai.org', 'exhentai.org', 'hentaihaven.xxx', 'hitomi.la', 'rule34.xxx', 'rule34video.com', 'gelbooru.com', 'literotica.com',
+    'tukif.com', 'tukif.porn', 'jacquieetmichel.net', 'jacquieetmicheltv.net', 'jacquieetmichelelite.com', 'dorcelclub.com', 'dorcel.com')
 $script:StrategiesListes = @(
     @{ Cle = 'HKLM:\SOFTWARE\Policies\Google\Chrome\URLBlocklist';             Valeurs = $script:SitesInterdits }
     @{ Cle = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\URLBlocklist';            Valeurs = $script:SitesInterdits }
@@ -62,7 +84,8 @@ function Set-MyControlStrategies {
         Initialize-Cle $s.Cle
         $actuelle = (Get-ItemProperty -LiteralPath $s.Cle -Name $s.Nom -ErrorAction SilentlyContinue).($s.Nom)
         if ($actuelle -ne $s.Valeur) {
-            New-ItemProperty -LiteralPath $s.Cle -Name $s.Nom -Value $s.Valeur -PropertyType DWord -Force | Out-Null
+            $type = if ($s.Type) { $s.Type } else { 'DWord' }
+            New-ItemProperty -LiteralPath $s.Cle -Name $s.Nom -Value $s.Valeur -PropertyType $type -Force | Out-Null
             $ecrites++
         }
     }

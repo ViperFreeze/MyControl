@@ -53,7 +53,9 @@ Dans l'appli, appuie sur **« Un navigateur passe à travers ? Diagnostic »** �
 
 **X (ex-Twitter) et Telegram sont bloqués en entier** (ainsi que X Lite, Telegram X, Telegram Web/bêta et les clients alternatifs comme Nekogram, Plus Messenger, Nicegram…) : dès qu'ils s'ouvrent, MyControl renvoie à l'écran d'accueil. Cette liste (`APPLIS_INTERDITES` dans `Detection.kt`) est figée dans l'APK et ne peut pas être levée par `detection.json`.
 
-**Sites bloqués dans Chrome** : `tube8` et `toonfr`, quelle que soit l'extension (.com, .fr…) et sous-domaines compris. MyControl lit la barre d'adresse et revient à la page précédente (ou ouvre un onglet neutre). Liste de base dans `Sites.kt` ; `sites_bloques` dans `detection.json` permet d'en ajouter sans réinstaller.
+**Sites pornographiques bloqués dans Chrome** : liste publique d'environ 47 000 domaines embarquée dans l'APK ([StevenBlack/hosts](https://github.com/StevenBlack/hosts), licence MIT ; régénérée avec `outils/generer_sites_adultes.py`), extensions `.xxx`, `.porn`, `.sex`, `.adult`, et mots sans équivoque dans l'adresse.
+
+**Autres sites bloqués dans Chrome** : `tube8` et `toonfr`, quelle que soit l'extension (.com, .fr…) et sous-domaines compris. MyControl lit la barre d'adresse et revient à la page précédente (ou ouvre un onglet neutre). Liste de base dans `Sites.kt` ; `sites_bloques` dans `detection.json` permet d'en ajouter sans réinstaller.
 
 L'appli Google et Google Go restent utilisables, mais leur mode navigation privée est surveillé comme dans Chrome.
 

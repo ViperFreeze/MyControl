@@ -132,7 +132,21 @@ foreach ($c in 'Google\Chrome', 'Microsoft\Edge', 'OpenAI\Codex') {
     $v = (Get-ItemProperty "HKLM:\SOFTWARE\Policies\$c\URLBlocklist").PSObject.Properties | ForEach-Object { $_.Value }
     foreach ($site in 'tube8.com', 'toonfr.com') { if ($v -notcontains $site) { Write-Host "ECHEC $site non bloqué ($c)"; $echecs++ } }
 }
+foreach ($c in 'Google\Chrome', 'Microsoft\Edge', 'OpenAI\Codex') {
+    $v = (Get-ItemProperty "HKLM:\SOFTWARE\Policies\$c\URLBlocklist").PSObject.Properties | ForEach-Object { $_.Value }
+    foreach ($site in 'pornhub.com', 'xvideos.com', 'xxx') { if ($v -notcontains $site) { Write-Host "ECHEC $site non bloqué ($c)"; $echecs++ } }
+    if ((Get-ItemProperty "HKLM:\SOFTWARE\Policies\$c").DnsOverHttpsTemplates -notmatch 'family') { Write-Host "ECHEC DNS familial ($c)"; $echecs++ }
+}
 if ((Set-MyControlStrategies) -ne 0) { Write-Host 'ECHEC : réécriture inutile'; $echecs++ }
+
+# Essai réel : Chrome et Edge refusent-ils les sites pour adultes, tout en ouvrant un site normal ?
+$port = 9333
+foreach ($exe in "$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "$pf86\Microsoft\Edge\Application\msedge.exe") {
+    if (-not (Test-Path $exe)) { Write-Host "Absent, non testé : $exe"; continue }
+    node (Join-Path $PSScriptRoot 'Essai-Navigateur.mjs') $exe $port
+    if ($LASTEXITCODE -ne 0) { $echecs++ }
+    $port++
+}
 Remove-MyControlStrategies
 if ((Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Google\Chrome' -ErrorAction SilentlyContinue).IncognitoModeAvailability) { Write-Host 'ECHEC retrait'; $echecs++ }
 if ((Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Google\Chrome\URLBlocklist' -ErrorAction SilentlyContinue).'1') { Write-Host 'ECHEC retrait liste Chrome'; $echecs++ }

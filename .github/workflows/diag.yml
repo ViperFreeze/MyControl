@@ -1,0 +1,17 @@
+name: Diag DNS
+on: { push: { branches: [diag-dns] } }
+jobs:
+  d:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: |
+          foreach($h in 'nudity.testcategory.com','www.pornhat.com','example.com'){ (curl.exe -s -H "accept: application/dns-json" "https://family.cloudflare-dns.com/dns-query?name=$h&type=A") ; "" }
+          foreach($mode in 'automatic','secure'){ foreach($c in 'Google\Chrome','Microsoft\Edge'){
+            New-Item "HKLM:\SOFTWARE\Policies\$c" -Force | Out-Null
+            New-ItemProperty "HKLM:\SOFTWARE\Policies\$c" -Name DnsOverHttpsMode -Value $mode -Force | Out-Null
+            New-ItemProperty "HKLM:\SOFTWARE\Policies\$c" -Name DnsOverHttpsTemplates -Value 'https://family.cloudflare-dns.com/dns-query' -Force | Out-Null }
+            "MODE $mode"
+            node d.mjs "$env:ProgramFiles\Google\Chrome\Application\chrome.exe" 9401
+            node d.mjs "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe" 9402 }

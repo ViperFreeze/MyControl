@@ -39,8 +39,11 @@ const verifier = async (url, attendu, essais = 1) => {
 await verifier('https://example.com/', /^ouvert$/);
 await verifier('https://www.pornhub.com/', /ERR_BLOCKED_BY_ADMINISTRATOR/);
 await verifier('https://nic.xxx/', /ERR_BLOCKED_BY_ADMINISTRATOR/);
-// Page de test « adulte » de Cloudflare. Le navigateur ne passe au DNS familial
-// qu'après l'avoir sondé (quelques secondes après le démarrage) : on réessaie.
-await verifier('https://nudity.testcategory.com/', /ERR_(?!TIMED)/, 14);
+// Sites hors de la liste : c'est le DNS familial qui les refuse. Le navigateur ne s'en
+// sert que quelques secondes après son démarrage, le temps de le joindre.
+await pause(25000);
+await verifier('https://nudity.testcategory.com/', /ERR_ADDRESS_INVALID/);
+await verifier('https://www.pornhat.com/', /ERR_ADDRESS_INVALID/);
+await verifier('https://example.org/', /^ouvert$/);
 nav.kill();
 process.exit(echecs ? 1 : 0);

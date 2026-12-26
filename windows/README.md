@@ -24,6 +24,12 @@ moteur de navigateur sans en être un (Steam, Spotify, jeux, logiciels pro…) n
 
 **Les sites Tube8 et ToonFR sont bloqués** dans Chrome, Edge et l'appli ChatGPT, sous-domaines compris.
 
+**Les sites pornographiques sont bloqués** dans Chrome, Edge et l'appli ChatGPT, par trois moyens :
+- les plus connus et les extensions `.xxx`, `.porn`, `.sex`, `.adult` sont dans la liste d'adresses bloquées ;
+- ces navigateurs passent par le DNS familial de Cloudflare (`family.cloudflare-dns.com`), qui refuse les
+  sites pour adultes et les sites malveillants. S'il est injoignable, le DNS habituel prend le relais ;
+- Chrome utilise en plus le filtre SafeSites de Google.
+
 ## Télécharger
 
 Lien direct : <https://github.com/ViperFreeze/MyControl/releases/download/windows/MyControl-Windows.zip>
